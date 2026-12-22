@@ -1,5 +1,5 @@
-// ==================== Service Worker — ParmisApp (نسخه ۲۰.۴ — آماده برای PWABuilder و APK اندروید) ====================
-const CACHE_NAME = 'parmisapp-static-v20-4';
+// ==================== Service Worker — ParmisApp (نسخه ۲۱.۲ — رفع نمایش ماه و شمارنده فوری) ====================
+const CACHE_NAME = 'parmisapp-static-v21-2';
 const CORE_ASSETS = [
     './',
     './index.html',

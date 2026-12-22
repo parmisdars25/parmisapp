@@ -416,6 +416,7 @@ document.addEventListener('visibilitychange', () => {
     } else {
         setOnlineStatus(true);
         if (appInitialized) {
+            updateRelationshipTimer();
             refreshAllDataSilently();
         }
     }
@@ -1434,7 +1435,7 @@ function renderTodoCategoriesList() {
 }
 
 // ==================== ۳. سیستم نصب بومی (PWA)، آپدیت خودکار (OTA) و نوتیفیکیشن محلی — نسخه ۱۸ (Supabase) ====================
-const CURRENT_APP_VERSION = '20.2';
+const CURRENT_APP_VERSION = '21.2';
 let deferredInstallPrompt = window.__earlyInstallPrompt || null;
 let waitingServiceWorker = null;
 
@@ -2301,23 +2302,89 @@ function renderInstaFeedList() {
 
         const mediaWrap = postCard.querySelector(`#insta-media-${postId}`);
         if (mediaWrap) {
+            const sheetBodyEl = document.querySelector('#instaSheet .sheet-body');
             let lastTapInsta = 0;
             let singleTapTimer = null;
+            let touchStartX = 0;
+            let touchStartY = 0;
+            let touchStartTime = 0;
+            let touchMoved = false;
+            let startSheetScrollTop = 0;
+            let startTrackScrollLeft = 0;
+
+            mediaWrap.addEventListener('touchstart', (e) => {
+                if (e.target.closest('button')) return;
+                if (e.touches.length > 1) {
+                    touchMoved = true;
+                    clearTimeout(singleTapTimer);
+                    return;
+                }
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+                touchStartTime = Date.now();
+                touchMoved = false;
+                startSheetScrollTop = sheetBodyEl ? sheetBodyEl.scrollTop : 0;
+                startTrackScrollLeft = trackEl ? trackEl.scrollLeft : 0;
+            }, { passive: true });
+
+            mediaWrap.addEventListener('touchmove', (e) => {
+                if (touchMoved || !e.touches || e.touches.length === 0) return;
+                const dx = Math.abs(e.touches[0].clientX - touchStartX);
+                const dy = Math.abs(e.touches[0].clientY - touchStartY);
+                if (dx > 8 || dy > 8) {
+                    touchMoved = true;
+                    clearTimeout(singleTapTimer);
+                }
+            }, { passive: true });
+
+            mediaWrap.addEventListener('touchcancel', () => {
+                touchMoved = true;
+                clearTimeout(singleTapTimer);
+            }, { passive: true });
 
             mediaWrap.addEventListener('touchend', (e) => {
                 if (e.target.closest('button')) return;
+
+                const endTouch = e.changedTouches && e.changedTouches[0];
+                const finalDx = endTouch ? Math.abs(endTouch.clientX - touchStartX) : 0;
+                const finalDy = endTouch ? Math.abs(endTouch.clientY - touchStartY) : 0;
+                const touchDuration = Date.now() - touchStartTime;
+                const endSheetScrollTop = sheetBodyEl ? sheetBodyEl.scrollTop : 0;
+                const endTrackScrollLeft = trackEl ? trackEl.scrollLeft : 0;
+                const didScroll =
+                    Math.abs(endSheetScrollTop - startSheetScrollTop) > 2 ||
+                    Math.abs(endTrackScrollLeft - startTrackScrollLeft) > 2;
+
+                if (touchMoved || finalDx > 8 || finalDy > 8 || didScroll || touchDuration > 320) {
+                    clearTimeout(singleTapTimer);
+                    lastTapInsta = 0;
+                    return;
+                }
+
                 const now = Date.now();
                 const slideEl = e.target.closest('.insta-carousel-slide');
                 if (now - lastTapInsta < 300 && now - lastTapInsta > 0) {
                     clearTimeout(singleTapTimer);
                     e.preventDefault();
                     window.toggleInstaLike(postId, mediaWrap, true);
+                    lastTapInsta = 0;
                 } else if (slideEl && slideEl.dataset.type === 'video') {
+                    const snapScrollTop = endSheetScrollTop;
+                    const snapTrackLeft = endTrackScrollLeft;
+                    const videoUrl = slideEl.dataset.url;
+                    clearTimeout(singleTapTimer);
                     singleTapTimer = setTimeout(() => {
-                        window.openInstaFullscreen('video', slideEl.dataset.url);
+                        const curScrollTop = sheetBodyEl ? sheetBodyEl.scrollTop : 0;
+                        const curTrackLeft = trackEl ? trackEl.scrollLeft : 0;
+                        if (Math.abs(curScrollTop - snapScrollTop) > 2 || Math.abs(curTrackLeft - snapTrackLeft) > 2) {
+                            return;
+                        }
+                        window.openInstaFullscreen('video', videoUrl);
                     }, 300);
+                    lastTapInsta = now;
+                } else {
+                    lastTapInsta = now;
                 }
-                lastTapInsta = now;
             });
 
             mediaWrap.addEventListener('dblclick', (e) => {
@@ -3267,11 +3334,51 @@ function setupSupabaseRealtime(partnerName) {
         });
 }
 
+
+// ==================== شمارنده زنده مدت رابطه (از ۲۶ اردیبهشت ۱۴۰۵ ساعت ۱۸:۵۶ به وقت ایران) ====================
+const RELATIONSHIP_START_MS = Date.parse('2026-05-16T18:56:00+03:30');
+
+function updateRelationshipTimer() {
+    if (typeof window.__updateRelationshipTimer === 'function') {
+        window.__updateRelationshipTimer();
+        return;
+    }
+    const daysEl = document.getElementById('relDaysNum');
+    const hoursEl = document.getElementById('relHoursNum');
+    const minsEl = document.getElementById('relMinutesNum');
+    const secsEl = document.getElementById('relSecondsNum');
+    if (!daysEl || !hoursEl || !minsEl || !secsEl) return;
+
+    const diffMs = Math.max(0, Date.now() - RELATIONSHIP_START_MS);
+    const totalSeconds = Math.floor(diffMs / 1000);
+    const days = Math.floor(totalSeconds / 86400);
+    const remAfterDays = totalSeconds % 86400;
+    const hours = Math.floor(remAfterDays / 3600);
+    const minutes = Math.floor((remAfterDays % 3600) / 60);
+    const seconds = remAfterDays % 60;
+
+    daysEl.textContent = String(days);
+    hoursEl.textContent = String(hours).padStart(2, '0');
+    minsEl.textContent = String(minutes).padStart(2, '0');
+    secsEl.textContent = String(seconds).padStart(2, '0');
+}
+
+function startRelationshipTimer() {
+    if (typeof window.__startRelationshipTimer === 'function') {
+        window.__startRelationshipTimer();
+        return;
+    }
+    updateRelationshipTimer();
+    if (window.__relTimerInterval) clearInterval(window.__relTimerInterval);
+    window.__relTimerInterval = setInterval(updateRelationshipTimer, 1000);
+}
+
 function initApp() {
     if (appInitialized) return;
     appInitialized = true;
     updateSoundIcon();
     updateNotificationStatusUI();
+    startRelationshipTimer();
     syncViewport();
 
     if ('Notification' in window && Notification.permission === 'granted') {

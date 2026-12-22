@@ -8,7 +8,7 @@
     <meta name="apple-mobile-web-app-title" content="ParmisChat">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#4f46e5">
-    <title>Private Space — نسخه ۲۰</title>
+    <title>Private Space — نسخه ۲۱</title>
 
     <!-- مانیفست و آیکون‌های PNG اپلیکیشن بومی (PWA & APK) -->
     <link rel="manifest" href="manifest.json">
@@ -34,6 +34,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <!-- فایل استایل مجزا -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -199,7 +200,48 @@
             </div>
         </div>
 
-        <div class="section-label">بخش‌ های اپلیکیشن</div>
+        <div class="home-section-header">
+            <div class="section-label">بخش‌ های اپلیکیشن</div>
+            <div id="relationshipTimerWidget" class="rel-timer-widget" title="شروع از ۲۶ اردیبهشت ۱۴۰۵ ساعت ۱۸:۵۶">
+                <div class="rel-timer-inner" dir="ltr">
+                    <div class="rel-timer-top">
+                        <div class="rel-since-pill">
+                            <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+                            <span dir="rtl">۲۶ اردیبهشت</span>
+                        </div>
+                        <span class="rel-top-rule" aria-hidden="true"></span>
+                        <div class="rel-days-group">
+                            <span class="rel-days-unit" dir="rtl">روز</span>
+                            <span id="relDaysNum" class="rel-days-num">--</span>
+                            <span class="rel-star-accent" aria-hidden="true"><svg class="rel-star-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5C12.7 8.1 15.9 11.3 22.5 12C15.9 12.7 12.7 15.9 12 22.5C11.3 15.9 8.1 12.7 1.5 12C8.1 11.3 11.3 8.1 12 1.5Z"/></svg></span>
+                        </div>
+                    </div>
+
+                    <div class="rel-timer-clock">
+                        <div class="rel-time-cell">
+                            <span id="relHoursNum" class="rel-time-val">00</span>
+                            <span class="rel-time-unit" dir="rtl">ساعت</span>
+                        </div>
+                        <span class="rel-star-divider" aria-hidden="true"><svg class="rel-star-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5C12.7 8.1 15.9 11.3 22.5 12C15.9 12.7 12.7 15.9 12 22.5C11.3 15.9 8.1 12.7 1.5 12C8.1 11.3 11.3 8.1 12 1.5Z"/></svg></span>
+                        <div class="rel-time-cell">
+                            <span id="relMinutesNum" class="rel-time-val">00</span>
+                            <span class="rel-time-unit" dir="rtl">دقیقه</span>
+                        </div>
+                        <span class="rel-star-divider" aria-hidden="true"><svg class="rel-star-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5C12.7 8.1 15.9 11.3 22.5 12C15.9 12.7 12.7 15.9 12 22.5C11.3 15.9 8.1 12.7 1.5 12C8.1 11.3 11.3 8.1 12 1.5Z"/></svg></span>
+                        <div class="rel-time-cell">
+                            <span id="relSecondsNum" class="rel-time-val">00</span>
+                            <span class="rel-time-unit" dir="rtl">ثانیه</span>
+                        </div>
+                    </div>
+
+                    <div class="rel-timer-footer">
+                        <span class="rel-footer-line" aria-hidden="true"></span>
+                        <span class="rel-footer-text">TOGETHER FOREVER</span>
+                        <span class="rel-footer-line" aria-hidden="true"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
 
         <!-- گرید کارت‌های مربعی (۶ کارت متقارن) -->
         <div class="bento-grid">
@@ -289,15 +331,15 @@
                     <p class="card-subtitle">ورود به وب ‌سایت اختصاصیت</p>
                 </div>
             </div>
-            <!-- کارت ۷: مینی‌گیم نقاشی و حدس کلمه (پیکاسوی دونفره — نسخه ۱۷) -->
-            <div class="square-card" onclick="window.location.href='game-draw.html'" style="grid-column: 1 / -1; aspect-ratio: auto; min-height: 118px; background: linear-gradient(135deg, #ffffff 0%, #f5f3ff 100%); border-color: rgba(124, 58, 237, 0.22);">
+            <!-- کارت ۷: مینی‌گیم نقاشی و حدس کلمه (هم‌اندازه سایر کارت‌های مربعی) -->
+            <div class="square-card draw-game-square" onclick="window.location.href='game-draw.html'">
                 <div class="card-top-row">
-                    <div class="card-icon-box" style="background: linear-gradient(135deg, #4f46e5 0%, #ec4899 100%); color: #ffffff; box-shadow: 0 6px 16px rgba(79, 70, 229, 0.25);">
+                    <div class="card-icon-box draw-game-card">
                         <i class="fa-solid fa-palette"></i>
                     </div>
-                    <span class="card-stat-pill" style="background: #eef2ff; color: #4f46e5; border-color: rgba(79, 70, 229, 0.2);">بازی دختر برای هنرمندم</span>
+                    <span class="card-stat-pill draw-game-pill">بازی دختر برای هنرمندم</span>
                 </div>
-                <div class="card-bottom-info" style="margin-top: 10px;">
+                <div class="card-bottom-info">
                     <h3 class="card-title">بازی نقاشیو حدس کلمه </h3>
                     <p class="card-subtitle">دقیقااا مثل اون بازیه که قبلا باهم بازی میکردیم</p>
                 </div>
@@ -707,6 +749,36 @@
 
 </div>
 
+<script>
+(function() {
+    var START_MS = Date.parse('2026-05-16T18:56:00+03:30');
+    function updateRelTimer() {
+        var dEl = document.getElementById('relDaysNum');
+        var hEl = document.getElementById('relHoursNum');
+        var mEl = document.getElementById('relMinutesNum');
+        var sEl = document.getElementById('relSecondsNum');
+        if (!dEl || !hEl || !mEl || !sEl) return;
+        var diffMs = Math.max(0, Date.now() - START_MS);
+        var totalSec = Math.floor(diffMs / 1000);
+        var days = Math.floor(totalSec / 86400);
+        var rem = totalSec % 86400;
+        var hours = Math.floor(rem / 3600);
+        var mins = Math.floor((rem % 3600) / 60);
+        var secs = rem % 60;
+        dEl.textContent = String(days);
+        hEl.textContent = String(hours).padStart(2, '0');
+        mEl.textContent = String(mins).padStart(2, '0');
+        sEl.textContent = String(secs).padStart(2, '0');
+    }
+    window.__updateRelationshipTimer = updateRelTimer;
+    window.__startRelationshipTimer = function() {
+        updateRelTimer();
+        if (window.__relTimerInterval) clearInterval(window.__relTimerInterval);
+        window.__relTimerInterval = setInterval(updateRelTimer, 1000);
+    };
+    window.__startRelationshipTimer();
+})();
+</script>
 <!-- کتابخانه سبک Supabase v2 + نقطه ورود ماژولار برنامه -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="module" src="app.js"></script>
