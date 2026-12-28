@@ -1,7 +1,6 @@
 /* ==================== استایل اختصاصی بازی نقاشی و حدس کلمه (پیکاسوی دونفره — نسخه ۱۷) ==================== */
 
-/* تنظیمات ایزوله‌سازی کانتینرهای اصلی صفحه */
-body > *:not(#confettiCanvas):not(#countdownOverlay):not(#gameAppContainer):not(#roundResultModal):not(#matchWinnerModal):not(script):not(style):not(link),
+/* مخفی‌سازی هدفمند المان‌های تزریقی نتلیفای بدون محدود کردن مدال‌های جدید */
 a[href*="netlify"],
 iframe[src*="netlify"],
 div[id*="netlify"],

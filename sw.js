@@ -1,5 +1,5 @@
-// ==================== Service Worker — ParmisApp (نسخه ۲۱.۲ — رفع نمایش ماه و شمارنده فوری) ====================
-const CACHE_NAME = 'parmisapp-static-v21-2';
+// ==================== Service Worker — ParmisApp (نسخه ۲۴.۰ — فاز ۳: بخش موقت و سینمایی سالگرد آشنایی) ====================
+const CACHE_NAME = 'parmisapp-static-v24-0';
 const CORE_ASSETS = [
     './',
     './index.html',
@@ -15,12 +15,23 @@ const CORE_ASSETS = [
     './icon-maskable-512.png'
 ];
 
+// پیش‌کش تک‌تک فایل‌ها به صورت غیر‌اتمیک (اگر یک فایل ۴۰۴ داد بقیه فایل‌ها همچنان کش شوند)
+// نکته مهم: بدون skipWaiting خودکار در install تا بنر آپدیت (OTA) منتظر تایید کاربر بماند
 self.addEventListener('install', (event) => {
-    self.skipWaiting();
     event.waitUntil(
-        caches.open(CACHE_NAME)
-            .then((cache) => cache.addAll(CORE_ASSETS).catch(() => {}))
-            .catch(() => {})
+        caches.open(CACHE_NAME).then((cache) =>
+            Promise.allSettled(
+                CORE_ASSETS.map((asset) =>
+                    fetch(new Request(asset, { cache: 'reload' }))
+                        .then((res) => {
+                            if (res && res.ok && res.type === 'basic') {
+                                return cache.put(asset, res);
+                            }
+                        })
+                        .catch(() => {})
+                )
+            )
+        ).catch(() => {})
     );
 });
 
@@ -34,7 +45,7 @@ self.addEventListener('activate', (event) => {
     );
 });
 
-// دریافت پیام‌ها از صفحه اصلی (آپدیت فوری و نمایش نوتیفیکیشن محلی)
+// دریافت پیام‌ها از صفحه اصلی (فعال‌سازی فوری فقط با کلیک روی دکمه بروزرسانی + نمایش نوتیفیکیشن محلی)
 self.addEventListener('message', (event) => {
     const data = event.data || {};
     if (data.type === 'SKIP_WAITING') {
@@ -79,7 +90,7 @@ self.addEventListener('notificationclick', (event) => {
 });
 
 // استراتژی باز شدن آنی (Stale-While-Revalidate) برای فایل‌های استاتیک همین دامنه
-// بدون خطای waitUntil و بدون هیچ دخالتی در درخواست‌های Supabase، WebSocket و CDNها
+// بدون هیچ دخالتی در درخواست‌های Supabase، WebSocket و CDNها
 self.addEventListener('fetch', (event) => {
     const req = event.request;
     if (req.method !== 'GET') return;

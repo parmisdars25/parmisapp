@@ -13,27 +13,31 @@ async function getDb() {
     return sb;
 }
 
-// ==================== ایزوله‌سازی DOM و پاکسازی المان‌های خارجی ====================
-const allowedRootIds = new Set(['confettiCanvas', 'countdownOverlay', 'gameAppContainer', 'roundResultModal', 'matchWinnerModal']);
+// ==================== پاکسازی هدفمند بنرهای تزریقی (بدون حذف مدال‌های جدید) ====================
 function cleanExternalNodes() {
     document.querySelectorAll('a[href*="netlify"], iframe[src*="netlify"], [id*="netlify"], [class*="netlify"], div[data-netlify-deploy-drawer]').forEach(el => {
-        el.style.setProperty('display', 'none', 'important');
         el.remove();
     });
-    Array.from(document.body.children).forEach(child => {
-        const tag = child.tagName.toLowerCase();
-        if (tag !== 'script' && tag !== 'style' && tag !== 'link' && !allowedRootIds.has(child.id)) {
-            child.style.setProperty('display', 'none', 'important');
-            child.remove();
-        }
-    });
 }
-cleanExternalNodes();
-const domObserver = new MutationObserver(() => cleanExternalNodes());
-window.addEventListener('DOMContentLoaded', () => {
-    cleanExternalNodes();
-    domObserver.observe(document.body, { childList: true, subtree: true });
-});
+window.addEventListener('DOMContentLoaded', cleanExternalNodes);
+
+function isMissingRpcError(err) {
+    if (!err) return false;
+    const code = String(err.code || '');
+    const msg = String(err.message || '');
+    return code === 'PGRST202' || code === '42883' || msg.includes('Could not find the function');
+}
+
+// هش سبک برای نگهداری سابقه کلمات استفاده‌شده بدون لو رفتن متن کلمه مخفی در state اتاق
+function hashWord(word) {
+    let h = 2166136261;
+    const str = String(word || '');
+    for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(36);
+}
 
 // ==================== تنظیم هوشمند ابعاد صفحه و کیبورد موبایل ====================
 function syncGameViewport() {
@@ -283,7 +287,107 @@ async function fetchLatestRoomState() {
     return (data && data.state && typeof data.state === 'object') ? data.state : { ...DEFAULT_ROOM_STATE };
 }
 
+let drawerSecretCache = { roundId: null, word: null };
+let drawerSecretLoadingRoundId = null;
+
+async function registerRoundSecret(roundId, word, drawerName) {
+    await getDb();
+    const cleanLen = word.replace(/\s+/g, '').length;
+    const hasSpace = word.includes(' ');
+    const localMask = buildWordMaskString(word, []);
+
+    try {
+        const { data, error } = await sb.rpc('draw_set_secret', {
+            p_round_id: roundId,
+            p_secret_word: word,
+            p_drawer: drawerName
+        });
+        if (error) {
+            if (isMissingRpcError(error)) {
+                return {
+                    secure: false,
+                    secretWord: word,
+                    wordLength: cleanLen,
+                    wordHasSpace: hasSpace,
+                    maskedWord: localMask
+                };
+            }
+            throw error;
+        }
+        if (drawerName === currentUser) {
+            drawerSecretCache = { roundId, word };
+        } else {
+            drawerSecretCache = { roundId: null, word: null };
+        }
+        return {
+            secure: true,
+            secretWord: null,
+            wordLength: data?.wordLength ?? cleanLen,
+            wordHasSpace: data?.wordHasSpace ?? hasSpace,
+            maskedWord: data?.maskedWord ?? localMask
+        };
+    } catch (e) {
+        console.warn("draw_set_secret fallback:", e);
+        return {
+            secure: false,
+            secretWord: word,
+            wordLength: cleanLen,
+            wordHasSpace: hasSpace,
+            maskedWord: localMask
+        };
+    }
+}
+
+async function ensureDrawerSecretWord(roundId) {
+    if (!roundId) return;
+    if (drawerSecretCache.roundId === roundId && drawerSecretCache.word) {
+        const el = document.getElementById('drawerSecretWord');
+        if (el) el.textContent = drawerSecretCache.word;
+        return;
+    }
+    if (drawerSecretLoadingRoundId === roundId) return;
+    drawerSecretLoadingRoundId = roundId;
+    try {
+        await getDb();
+        const { data, error } = await sb.rpc('draw_get_drawer_word', {
+            p_round_id: roundId,
+            p_username: currentUser
+        });
+        if (!error && typeof data === 'string' && data.length > 0) {
+            drawerSecretCache = { roundId, word: data };
+            if (currentRoomState && currentRoomState.roundId === roundId && currentRoomState.drawer === currentUser) {
+                const el = document.getElementById('drawerSecretWord');
+                if (el) el.textContent = data;
+            }
+        }
+    } catch (e) {
+        console.warn("draw_get_drawer_word error:", e);
+    } finally {
+        if (drawerSecretLoadingRoundId === roundId) {
+            drawerSecretLoadingRoundId = null;
+        }
+    }
+}
+
 async function mergeRoomState(partialUpdates) {
+    await getDb();
+    try {
+        const { data, error } = await sb.rpc('merge_game_room_state', {
+            p_room_id: 'drawRoom',
+            p_patch: partialUpdates
+        });
+        if (!error && data && typeof data === 'object') {
+            handleIncomingRoomState(data);
+            return data;
+        }
+        if (error && !isMissingRpcError(error)) {
+            throw error;
+        }
+    } catch (err) {
+        if (!isMissingRpcError(err)) throw err;
+    }
+
+    // پشتیبان خودکار در صورت اجرا نشدن فایل SQL
     const latest = await fetchLatestRoomState();
     const merged = { ...latest, ...partialUpdates };
     const { error } = await sb
@@ -434,9 +538,10 @@ function getEditDistance(a, b) {
     return dp[a.length][b.length];
 }
 
-function pickRandomWord(usedWords = []) {
-    const usedSet = new Set(usedWords);
-    const available = WORD_BANK.filter(w => !usedSet.has(w));
+function pickRandomWord(usedWords = [], usedWordHashes = []) {
+    const usedSet = new Set(usedWords || []);
+    const hashSet = new Set(usedWordHashes || []);
+    const available = WORD_BANK.filter(w => !usedSet.has(w) && !hashSet.has(hashWord(w)));
     const pool = available.length > 0 ? available : WORD_BANK;
     return pool[Math.floor(Math.random() * pool.length)];
 }
@@ -558,7 +663,7 @@ window.endCurrentMatch = async function() {
 
 // آغاز بازی جدید پس از Ready شدن هر دو بازیکن
 async function initiateNewMatchFromReady() {
-    const firstWord = pickRandomWord([]);
+    const firstWord = pickRandomWord([], []);
     const nowMs = Date.now();
     const roundId = 'rnd_' + nowMs;
     const matchId = 'match_' + nowMs;
@@ -566,6 +671,7 @@ async function initiateNewMatchFromReady() {
     const targetPts = (currentRoomState && currentRoomState.targetPoints) ? Number(currentRoomState.targetPoints) : selectedTargetPoints;
 
     resetCanvasSyncState(roundId);
+    const secretMeta = await registerRoundSecret(roundId, firstWord, 'مهدی');
 
     broadcastCanvasLive(roundId, [], 0);
     await saveCanvasStateToDb(roundId, [], 0);
@@ -581,8 +687,12 @@ async function initiateNewMatchFromReady() {
         roundId: roundId,
         drawer: 'مهدی',
         guesser: 'پارمیس',
-        secretWord: firstWord,
-        usedWords: [firstWord],
+        secretWord: secretMeta.secure ? null : secretMeta.secretWord,
+        maskedWord: secretMeta.maskedWord,
+        wordLength: secretMeta.wordLength,
+        wordHasSpace: secretMeta.wordHasSpace,
+        usedWords: [],
+        usedWordHashes: [hashWord(firstWord)],
         revealedIndices: [],
         wordChangesLeft: 2,
         roundStartTime: nowMs,
@@ -895,7 +1005,7 @@ window.clearEntireCanvas = function(syncToServer = true) {
     }
 };
 
-// ==================== اکشن‌های راند: تعویض کلمه، راهنمایی، رد کردن نوبت ====================
+// ==================== اکشن‌های راند: تعویض کلمه، راهنمایی، رد کردن نوبت (ضد تقلب و اتمیک) ====================
 window.changeSecretWord = async function() {
     if (!canIDrawNow()) return;
     const left = currentRoomState.wordChangesLeft ?? 0;
@@ -904,19 +1014,24 @@ window.changeSecretWord = async function() {
         return;
     }
     const used = Array.isArray(currentRoomState.usedWords) ? [...currentRoomState.usedWords] : [];
-    const newWord = pickRandomWord(used);
-    used.push(newWord);
+    const usedHashes = Array.isArray(currentRoomState.usedWordHashes) ? [...currentRoomState.usedWordHashes] : [];
+    const newWord = pickRandomWord(used, usedHashes);
+    usedHashes.push(hashWord(newWord));
 
     const newRoundId = 'rnd_' + Date.now();
     resetCanvasSyncState(newRoundId);
 
     try {
+        const secretMeta = await registerRoundSecret(newRoundId, newWord, currentRoomState.drawer);
         broadcastCanvasLive(newRoundId, [], 0);
         await saveCanvasStateToDb(newRoundId, [], 0);
         await mergeRoomState({
             roundId: newRoundId,
-            secretWord: newWord,
-            usedWords: used.slice(-250),
+            secretWord: secretMeta.secure ? null : secretMeta.secretWord,
+            maskedWord: secretMeta.maskedWord,
+            wordLength: secretMeta.wordLength,
+            wordHasSpace: secretMeta.wordHasSpace,
+            usedWordHashes: usedHashes.slice(-300),
             revealedIndices: [],
             wordChangesLeft: left - 1
         });
@@ -927,14 +1042,41 @@ window.changeSecretWord = async function() {
 
 window.useLetterHint = async function() {
     if (!currentRoomState || currentRoomState.status !== 'playing') return;
+
+    try {
+        await getDb();
+        const { data, error } = await sb.rpc('draw_reveal_hint', {
+            p_room_id: 'drawRoom',
+            p_round_id: currentRoomState.roundId
+        });
+        if (!error && data) {
+            if (data.limitReached) {
+                alert("عشقم همه راهنماییارو گرفتی تموم شد راهنماییات");
+                return;
+            }
+            if (data.state) {
+                handleIncomingRoomState(data.state);
+            }
+            if (navigator.vibrate) navigator.vibrate(20);
+            return;
+        }
+        if (error && !isMissingRpcError(error)) {
+            throw error;
+        }
+    } catch (e) {
+        if (!isMissingRpcError(e)) {
+            console.error(e);
+            return;
+        }
+    }
+
+    // پشتیبان محلی در صورت اجرا نشدن SQL
     const word = currentRoomState.secretWord || '';
     const revealed = Array.isArray(currentRoomState.revealedIndices) ? [...currentRoomState.revealedIndices] : [];
-
     if (revealed.length >= 2 || revealed.length >= Math.floor(word.length / 2)) {
         alert("عشقم همه راهنماییارو گرفتی تموم شد راهنماییات");
         return;
     }
-
     const candidates = [];
     for (let i = 0; i < word.length; i++) {
         if (word[i] !== ' ' && !revealed.includes(i)) {
@@ -942,35 +1084,69 @@ window.useLetterHint = async function() {
         }
     }
     if (candidates.length === 0) return;
-
     const chosenIdx = candidates[Math.floor(Math.random() * candidates.length)];
     revealed.push(chosenIdx);
-
     try {
-        await mergeRoomState({ revealedIndices: revealed });
+        await mergeRoomState({
+            revealedIndices: revealed,
+            maskedWord: buildWordMaskString(word, revealed)
+        });
         if (navigator.vibrate) navigator.vibrate(20);
     } catch (e) {
         console.error(e);
     }
 };
 
+async function endActiveRoundAtomically(reason) {
+    if (!currentRoomState || currentRoomState.status !== 'playing') return;
+    const roundId = currentRoomState.roundId;
+    const nowMs = Date.now();
+    try {
+        await getDb();
+        const { data, error } = await sb.rpc('draw_end_round', {
+            p_room_id: 'drawRoom',
+            p_round_id: roundId,
+            p_reason: reason,
+            p_now_ms: nowMs
+        });
+        if (!error && data && typeof data === 'object') {
+            handleIncomingRoomState(data);
+            return;
+        }
+        if (error && !isMissingRpcError(error)) {
+            throw error;
+        }
+    } catch (e) {
+        if (!isMissingRpcError(e)) {
+            console.error(e);
+            return;
+        }
+    }
+
+    // پشتیبان در صورت اجرا نشدن SQL
+    const fallbackWord = (drawerSecretCache.roundId === roundId && drawerSecretCache.word)
+        ? drawerSecretCache.word
+        : (currentRoomState.secretWord || '...');
+    await mergeRoomState({
+        status: 'round_end',
+        autoNextDeadline: nowMs + 4200,
+        lastRoundResult: {
+            reason: reason,
+            word: fallbackWord,
+            pointsEarned: 0,
+            winner: null,
+            drawer: currentRoomState.drawer,
+            roundNumber: currentRoomState.roundNumber
+        }
+    });
+}
+
 window.skipCurrentTurn = async function() {
     if (!canIDrawNow()) return;
     if (!confirm("میخوای این کبمه رو رد کنی و نوبت بشه برا اقاییت؟")) return;
 
     try {
-        await mergeRoomState({
-            status: 'round_end',
-            autoNextDeadline: Date.now() + 4200,
-            lastRoundResult: {
-                reason: 'skipped',
-                word: currentRoomState.secretWord,
-                pointsEarned: 0,
-                winner: null,
-                drawer: currentRoomState.drawer,
-                roundNumber: currentRoomState.roundNumber
-            }
-        });
+        await endActiveRoundAtomically('skipped');
     } catch (e) {
         console.error(e);
     }
@@ -998,10 +1174,39 @@ window.submitWordGuess = async function() {
     if (!rawGuess) return;
     inp.value = '';
 
+    // بررسی اتمیک و ضدتقلب در سرور (بدون دسترسی کلاینت حدس‌زننده به کلمه مخفی)
+    try {
+        await getDb();
+        const { data, error } = await sb.rpc('draw_submit_guess', {
+            p_room_id: 'drawRoom',
+            p_round_id: currentRoomState.roundId,
+            p_username: currentUser,
+            p_guess: rawGuess,
+            p_now_ms: Date.now()
+        });
+        if (!error && data) {
+            if (data.correct && navigator.vibrate) {
+                navigator.vibrate([40, 60, 80]);
+            }
+            if (data.state && typeof data.state === 'object') {
+                handleIncomingRoomState(data.state);
+            }
+            return;
+        }
+        if (error && !isMissingRpcError(error)) {
+            throw error;
+        }
+    } catch (e) {
+        if (!isMissingRpcError(e)) {
+            console.error(e);
+            return;
+        }
+    }
+
+    // پشتیبان محلی در صورت اجرا نشدن فایل SQL
     const normalizedGuess = normalizePersianWord(rawGuess);
     const normalizedSecret = normalizePersianWord(currentRoomState.secretWord || '');
 
-    // ۱. حدس درست!
     if (normalizedGuess === normalizedSecret && normalizedSecret.length > 0) {
         const earnedPoints = calculateCurrentSpeedBonus(currentRoomState);
         const newScoreMahdi = (currentRoomState.scoreMahdi || 0) + (currentUser === 'مهدی' ? earnedPoints : 0);
@@ -1045,7 +1250,6 @@ window.submitWordGuess = async function() {
         return;
     }
 
-    // ۲. حدس اشتباه یا نزدیک — ثبت در لیست دائمی حدس‌های این راند
     const isClose = getEditDistance(normalizedGuess, normalizedSecret) === 1;
     const guessesArr = Array.isArray(currentRoomState.guesses) ? [...currentRoomState.guesses] : [];
     guessesArr.push({
@@ -1096,14 +1300,16 @@ window.proceedToNextRound = async function() {
         const nextDrawer = (latest.drawer === 'مهدی') ? 'پارمیس' : 'مهدی';
         const nextGuesser = (nextDrawer === 'مهدی') ? 'پارمیس' : 'مهدی';
         const used = Array.isArray(latest.usedWords) ? [...latest.usedWords] : [];
-        const nextWord = pickRandomWord(used);
-        used.push(nextWord);
+        const usedHashes = Array.isArray(latest.usedWordHashes) ? [...latest.usedWordHashes] : [];
+        const nextWord = pickRandomWord(used, usedHashes);
+        usedHashes.push(hashWord(nextWord));
 
         const nowMs = Date.now();
         const duration = latest.roundDuration || 120;
         const nextRoundId = 'rnd_' + nowMs;
 
         resetCanvasSyncState(nextRoundId);
+        const secretMeta = await registerRoundSecret(nextRoundId, nextWord, nextDrawer);
 
         broadcastCanvasLive(nextRoundId, [], 0);
         await saveCanvasStateToDb(nextRoundId, [], 0);
@@ -1114,8 +1320,11 @@ window.proceedToNextRound = async function() {
             roundId: nextRoundId,
             drawer: nextDrawer,
             guesser: nextGuesser,
-            secretWord: nextWord,
-            usedWords: used.slice(-250),
+            secretWord: secretMeta.secure ? null : secretMeta.secretWord,
+            maskedWord: secretMeta.maskedWord,
+            wordLength: secretMeta.wordLength,
+            wordHasSpace: secretMeta.wordHasSpace,
+            usedWordHashes: usedHashes.slice(-300),
             revealedIndices: [],
             wordChangesLeft: 2,
             roundStartTime: nowMs,
@@ -1152,6 +1361,17 @@ window.returnToLobbyFromWinner = async function() {
 async function recordMatchWinInStats(winnerName) {
     try {
         await getDb();
+        const { data: rpcRow, error: rpcErr } = await sb.rpc('record_draw_match_win', {
+            p_winner: winnerName
+        });
+        if (!rpcErr && rpcRow) {
+            applyStatsUI(rpcRow);
+            return;
+        }
+        if (rpcErr && !isMissingRpcError(rpcErr)) {
+            throw rpcErr;
+        }
+
         const { data } = await sb
             .from('game_stats')
             .select('*')
@@ -1337,7 +1557,14 @@ function renderRoomUI(roomData) {
         if (guesserInputRow) guesserInputRow.style.display = 'none';
         if (lockBadge) lockBadge.style.display = 'none';
 
-        document.getElementById('drawerSecretWord').textContent = roomData.secretWord || '...';
+        const cachedWord = (drawerSecretCache.roundId === roomData.roundId && drawerSecretCache.word)
+            ? drawerSecretCache.word
+            : (roomData.secretWord || null);
+        document.getElementById('drawerSecretWord').textContent = cachedWord || '...';
+        if (!cachedWord && roomData.roundId) {
+            ensureDrawerSecretWord(roomData.roundId);
+        }
+
         const left = roomData.wordChangesLeft ?? 0;
         const changeBtn = document.getElementById('changeWordBtn');
         const changeTxt = document.getElementById('changeWordCountText');
@@ -1351,10 +1578,17 @@ function renderRoomUI(roomData) {
         if (lockBadge) lockBadge.style.display = 'inline-flex';
 
         document.getElementById('guesserStatusTitle').textContent = `${roomData.drawer}  جونت داره نقاشی میکشهه `;
-        const word = roomData.secretWord || '';
-        const cleanLen = word.replace(/\s+/g, '').length;
-        const hasSpace = word.includes(' ');
-        document.getElementById('wordMaskDisplay').textContent = buildWordMaskString(word, roomData.revealedIndices || []);
+        const fallbackWord = roomData.secretWord || '';
+        const maskStr = (typeof roomData.maskedWord === 'string' && roomData.maskedWord.length > 0)
+            ? roomData.maskedWord
+            : buildWordMaskString(fallbackWord, roomData.revealedIndices || []);
+        const cleanLen = (typeof roomData.wordLength === 'number')
+            ? roomData.wordLength
+            : fallbackWord.replace(/\s+/g, '').length;
+        const hasSpace = (typeof roomData.wordHasSpace === 'boolean')
+            ? roomData.wordHasSpace
+            : fallbackWord.includes(' ');
+        document.getElementById('wordMaskDisplay').textContent = maskStr;
         document.getElementById('wordLengthBadge').textContent = hasSpace ? `${cleanLen} حرفی (۲ کلمه)` : `${cleanLen} حرفی`;
     }
 
@@ -1596,18 +1830,7 @@ function startLocalTimerLoop() {
         if (shouldTriggerTimeout && timeoutTriggeredForRoundId !== currentRoomState.roundId) {
             timeoutTriggeredForRoundId = currentRoomState.roundId;
             try {
-                await mergeRoomState({
-                    status: 'round_end',
-                    autoNextDeadline: Date.now() + 4200,
-                    lastRoundResult: {
-                        reason: 'timeout',
-                        word: currentRoomState.secretWord,
-                        pointsEarned: 0,
-                        winner: null,
-                        drawer: currentRoomState.drawer,
-                        roundNumber: currentRoomState.roundNumber
-                    }
-                });
+                await endActiveRoundAtomically('timeout');
             } catch (e) {}
         }
     }, 250);

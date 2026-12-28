@@ -1,5 +1,4 @@
-/* مخفی‌سازی کامل هرگونه بنر تبلیغاتی نتلیفای و هر المان تزریق‌شده بیرون از اپ */
-body > *:not(#otaUpdateBanner):not(#loginScreen):not(#actionModal):not(#partnerProfileModal):not(#settingsModal):not(#appContainer):not(script):not(style):not(link),
+/* مخفی‌سازی هدفمند بنرهای تزریقی نتلیفای (بدون محدود کردن مدال‌ها و پنل‌های جدید داخل body) */
 a[href*="netlify"]:not(.square-card),
 iframe[src*="netlify"],
 div[id*="netlify"],
@@ -3920,4 +3919,2321 @@ body.keyboard-open .chat-input-bar {
     text-align: center;
     line-height: 1.35;
     white-space: normal;
+}
+/* ==================== ۹. استایل‌های نسخه ۲۳ (فاز ۲): موتور ۵ تم زنده + یادداشت/سورپرایز + دنیای مدیریت مهدی ==================== */
+
+/* ---------- الف) تعریف ۵ تم زنده با متغیرهای CSS ---------- */
+
+/* ۱. تم ماه و طلایی (Obsidian & Gold — ستِ شمارنده مدت رابطه) */
+:root[data-theme="obsidian_gold"] {
+    --bg-root: #050508;
+    --bg-app: #0b0b10;
+    --bg-surface: #14141d;
+    --bg-subtle: #1c1c28;
+    --bg-bubble-received: #191924;
+    --accent-primary: #d8b263;
+    --accent-gradient: linear-gradient(135deg, #b88c3a 0%, #e5c478 100%);
+    --text-primary: #f6eedc;
+    --text-secondary: #b9ae97;
+    --text-muted: #7f7665;
+    --border-subtle: rgba(235, 208, 154, 0.14);
+    --border-focus: rgba(235, 208, 154, 0.45);
+    --shadow-card: 0 8px 24px -4px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 240, 200, 0.06);
+    --shadow-card-hover: 0 14px 32px -4px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(235, 208, 154, 0.25);
+}
+
+/* ۲. تم رزِ نرم (Soft Rose) */
+:root[data-theme="soft_rose"] {
+    --bg-root: #fdf2f5;
+    --bg-app: #fff8fa;
+    --bg-surface: #ffffff;
+    --bg-subtle: #fcebf0;
+    --bg-bubble-received: #ffffff;
+    --accent-primary: #e11d48;
+    --accent-gradient: linear-gradient(135deg, #e11d48 0%, #fb7185 100%);
+    --text-primary: #2a121b;
+    --text-secondary: #714555;
+    --text-muted: #a67c8b;
+    --border-subtle: rgba(225, 29, 72, 0.10);
+    --border-focus: rgba(225, 29, 72, 0.35);
+    --shadow-card: 0 6px 20px -2px rgba(225, 29, 72, 0.07), 0 1px 3px rgba(225, 29, 72, 0.04);
+    --shadow-card-hover: 0 12px 28px -4px rgba(225, 29, 72, 0.14);
+}
+
+/* ۳. تم شبِ آرام (Deep Night) */
+:root[data-theme="deep_night"] {
+    --bg-root: #070b14;
+    --bg-app: #0f172a;
+    --bg-surface: #1e293b;
+    --bg-subtle: #172033;
+    --bg-bubble-received: #1e293b;
+    --accent-primary: #818cf8;
+    --accent-gradient: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --border-subtle: rgba(148, 163, 184, 0.14);
+    --border-focus: rgba(129, 140, 248, 0.45);
+    --shadow-card: 0 8px 24px -4px rgba(2, 6, 23, 0.5);
+    --shadow-card-hover: 0 14px 30px -4px rgba(2, 6, 23, 0.7);
+}
+
+/* ۴. تم گالای ویژه (Anniversary Gala) */
+:root[data-theme="anniversary_gala"] {
+    --bg-root: #0c0913;
+    --bg-app: #140f1f;
+    --bg-surface: #1f172f;
+    --bg-subtle: #281e3c;
+    --bg-bubble-received: #221a33;
+    --accent-primary: #eab676;
+    --accent-gradient: linear-gradient(135deg, #c98a4b 0%, #e8b878 52%, #d96c8a 100%);
+    --text-primary: #fdf4e7;
+    --text-secondary: #cbb9c9;
+    --text-muted: #8c7b90;
+    --border-subtle: rgba(234, 182, 118, 0.18);
+    --border-focus: rgba(234, 182, 118, 0.48);
+    --shadow-card: 0 10px 28px -6px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 230, 190, 0.08);
+    --shadow-card-hover: 0 16px 34px -6px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(234, 182, 118, 0.28);
+}
+
+/* سازگاری کامل اجزای داخلی در تم‌های تیره */
+:root[data-theme="obsidian_gold"] body,
+:root[data-theme="deep_night"] body,
+:root[data-theme="anniversary_gala"] body {
+    background-image:
+        radial-gradient(circle at 12% 10%, rgba(216, 178, 99, 0.07) 0%, transparent 45%),
+        radial-gradient(circle at 88% 90%, rgba(129, 140, 248, 0.07) 0%, transparent 45%);
+}
+
+:root[data-theme="obsidian_gold"] .app-container,
+:root[data-theme="deep_night"] .app-container,
+:root[data-theme="anniversary_gala"] .app-container {
+    border-color: var(--border-subtle);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border-subtle);
+}
+
+:root[data-theme="obsidian_gold"] .chat-header,
+:root[data-theme="obsidian_gold"] .sheet-header,
+:root[data-theme="deep_night"] .chat-header,
+:root[data-theme="deep_night"] .sheet-header,
+:root[data-theme="anniversary_gala"] .chat-header,
+:root[data-theme="anniversary_gala"] .sheet-header {
+    background: rgba(15, 17, 26, 0.88);
+    border-bottom-color: var(--border-subtle);
+}
+
+:root[data-theme="obsidian_gold"] .insta-sheet-panel,
+:root[data-theme="obsidian_gold"] .study-sheet-panel,
+:root[data-theme="deep_night"] .insta-sheet-panel,
+:root[data-theme="deep_night"] .study-sheet-panel,
+:root[data-theme="anniversary_gala"] .insta-sheet-panel,
+:root[data-theme="anniversary_gala"] .study-sheet-panel {
+    background: var(--bg-app);
+}
+
+:root[data-theme="obsidian_gold"] .date-separator span,
+:root[data-theme="deep_night"] .date-separator span,
+:root[data-theme="anniversary_gala"] .date-separator span {
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+}
+
+:root[data-theme="obsidian_gold"] .draw-game-square,
+:root[data-theme="deep_night"] .draw-game-square,
+:root[data-theme="anniversary_gala"] .draw-game-square {
+    background: var(--bg-surface);
+    border-color: var(--border-subtle);
+}
+
+:root[data-theme="obsidian_gold"] .card-stat-pill.draw-game-pill,
+:root[data-theme="deep_night"] .card-stat-pill.draw-game-pill,
+:root[data-theme="anniversary_gala"] .card-stat-pill.draw-game-pill {
+    background: var(--bg-subtle);
+    color: var(--accent-primary);
+    border-color: var(--border-subtle);
+}
+
+:root[data-theme="obsidian_gold"] .todo-item-row.done,
+:root[data-theme="obsidian_gold"] .study-task-card.done,
+:root[data-theme="deep_night"] .todo-item-row.done,
+:root[data-theme="deep_night"] .study-task-card.done,
+:root[data-theme="anniversary_gala"] .todo-item-row.done,
+:root[data-theme="anniversary_gala"] .study-task-card.done {
+    background: var(--bg-subtle);
+    opacity: 0.6;
+}
+
+:root[data-theme="obsidian_gold"] .notebook-sheet-bg,
+:root[data-theme="deep_night"] .notebook-sheet-bg,
+:root[data-theme="anniversary_gala"] .notebook-sheet-bg {
+    background-color: var(--bg-app);
+}
+
+:root[data-theme="obsidian_gold"] .notebook-page-card,
+:root[data-theme="obsidian_gold"] .notebook-editor-box,
+:root[data-theme="obsidian_gold"] .notebook-page-header,
+:root[data-theme="deep_night"] .notebook-page-card,
+:root[data-theme="deep_night"] .notebook-editor-box,
+:root[data-theme="deep_night"] .notebook-page-header,
+:root[data-theme="anniversary_gala"] .notebook-page-card,
+:root[data-theme="anniversary_gala"] .notebook-editor-box,
+:root[data-theme="anniversary_gala"] .notebook-page-header {
+    background-color: var(--bg-surface);
+    border-color: var(--border-subtle);
+    color: var(--text-primary);
+}
+
+:root[data-theme="obsidian_gold"] .notebook-page-title,
+:root[data-theme="obsidian_gold"] .notebook-page-body,
+:root[data-theme="obsidian_gold"] .notebook-title-input,
+:root[data-theme="obsidian_gold"] .notebook-text-input,
+:root[data-theme="deep_night"] .notebook-page-title,
+:root[data-theme="deep_night"] .notebook-page-body,
+:root[data-theme="deep_night"] .notebook-title-input,
+:root[data-theme="deep_night"] .notebook-text-input,
+:root[data-theme="anniversary_gala"] .notebook-page-title,
+:root[data-theme="anniversary_gala"] .notebook-page-body,
+:root[data-theme="anniversary_gala"] .notebook-title-input,
+:root[data-theme="anniversary_gala"] .notebook-text-input {
+    color: var(--text-primary);
+}
+
+:root[data-theme="obsidian_gold"] .notebook-holes span,
+:root[data-theme="deep_night"] .notebook-holes span,
+:root[data-theme="anniversary_gala"] .notebook-holes span {
+    background: var(--bg-app);
+}
+
+:root[data-theme="obsidian_gold"] .sent,
+:root[data-theme="anniversary_gala"] .sent {
+    color: #161108;
+    font-weight: 600;
+}
+
+:root[data-theme="obsidian_gold"] .sent .replied-msg,
+:root[data-theme="anniversary_gala"] .sent .replied-msg {
+    background: rgba(15, 10, 4, 0.14);
+    border-right-color: rgba(15, 10, 4, 0.55);
+}
+
+:root[data-theme="obsidian_gold"] .sent .tick-icon.seen,
+:root[data-theme="anniversary_gala"] .sent .tick-icon.seen {
+    color: #064e3b;
+}
+
+:root[data-theme="obsidian_gold"] .send-btn,
+:root[data-theme="anniversary_gala"] .send-btn {
+    color: #161108;
+}
+
+:root[data-theme="obsidian_gold"] .study-tab-btn.active,
+:root[data-theme="deep_night"] .study-tab-btn.active,
+:root[data-theme="anniversary_gala"] .study-tab-btn.active {
+    background: var(--bg-subtle);
+    color: var(--accent-primary);
+}
+
+:root[data-theme="obsidian_gold"] .todo-cat-badge,
+:root[data-theme="deep_night"] .todo-cat-badge,
+:root[data-theme="anniversary_gala"] .todo-cat-badge {
+    background: var(--bg-subtle);
+    color: var(--accent-primary);
+}
+
+:root[data-theme="obsidian_gold"] .dropdown-item.danger:hover,
+:root[data-theme="deep_night"] .dropdown-item.danger:hover,
+:root[data-theme="anniversary_gala"] .dropdown-item.danger:hover {
+    background: rgba(239, 68, 68, 0.14);
+}
+
+:root[data-theme="soft_rose"] body {
+    background-image:
+        radial-gradient(circle at 12% 10%, rgba(244, 63, 94, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 88% 90%, rgba(251, 113, 133, 0.09) 0%, transparent 45%);
+}
+
+/* گزینه ویژه دنیای مدیریت مهدی در منوی سه نقطه */
+.dropdown-item.mahdi-admin-entry {
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.14) 0%, rgba(245, 158, 11, 0.08) 100%);
+    color: #b45309;
+    font-weight: 800;
+}
+
+.dropdown-item.mahdi-admin-entry i {
+    color: #d97706;
+}
+
+:root[data-theme="obsidian_gold"] .dropdown-item.mahdi-admin-entry,
+:root[data-theme="deep_night"] .dropdown-item.mahdi-admin-entry,
+:root[data-theme="anniversary_gala"] .dropdown-item.mahdi-admin-entry {
+    color: #f3d58d;
+    background: rgba(216, 178, 99, 0.15);
+}
+
+:root[data-theme="obsidian_gold"] .dropdown-item.mahdi-admin-entry i,
+:root[data-theme="deep_night"] .dropdown-item.mahdi-admin-entry i,
+:root[data-theme="anniversary_gala"] .dropdown-item.mahdi-admin-entry i {
+    color: #f3d58d;
+}
+
+/* ---------- ب) بنر اطلاع‌رسانی و کارت یادداشت روزانه بالای هوم ---------- */
+.home-announcement-banner {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 13px;
+    margin-bottom: 12px;
+    border-radius: 15px;
+    background: linear-gradient(135deg, rgba(79, 70, 229, 0.12) 0%, rgba(236, 72, 153, 0.10) 100%);
+    border: 1px solid rgba(79, 70, 229, 0.22);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.5;
+    animation: fadeIn 0.25s ease;
+    flex-shrink: 0;
+}
+
+.home-announcement-banner i {
+    color: var(--accent-primary);
+    font-size: 13px;
+    flex-shrink: 0;
+}
+
+.home-daily-note-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    border-radius: 20px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-card);
+    position: relative;
+    overflow: hidden;
+    animation: fadeIn 0.28s ease;
+    flex-shrink: 0;
+}
+
+.home-daily-note-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: 4px;
+    background: var(--accent-gradient);
+}
+
+.daily-note-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    background: var(--bg-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+.daily-note-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.daily-note-title {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--accent-primary);
+    margin-bottom: 2px;
+}
+
+.daily-note-text {
+    font-size: 12.8px;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* ---------- ج) لایه درخشش و ستاره‌های پس‌زمینه (Ambient Layer) ---------- */
+.theme-ambient-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+}
+
+.theme-ambient-layer.active {
+    opacity: 1;
+}
+
+.ambient-sparkle {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(246, 218, 155, 0.95) 0%, rgba(246, 218, 155, 0) 70%);
+    animation: ambientFloatTwinkle var(--dur, 5s) ease-in-out var(--delay, 0s) infinite alternate;
+}
+
+@keyframes ambientFloatTwinkle {
+    0% { transform: translateY(0) scale(0.6); opacity: 0.15; }
+    50% { opacity: 0.85; }
+    100% { transform: translateY(-18px) scale(1.15); opacity: 0.25; }
+}
+
+/* ---------- د) مدال سینمایی سورپرایز لحظه‌ای (Live Surprise Drop) ---------- */
+.live-surprise-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 6, 12, 0.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    z-index: 3200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    overflow: hidden;
+}
+
+.live-surprise-overlay.active {
+    display: flex;
+    animation: fadeIn 0.28s ease;
+}
+
+.surprise-particles-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 1;
+}
+
+.surprise-drop-particle {
+    position: absolute;
+    top: -40px;
+    font-size: 22px;
+    pointer-events: none;
+    animation: surpriseFall var(--fall-dur, 3.4s) cubic-bezier(0.25, 0.46, 0.45, 0.94) var(--fall-delay, 0s) forwards;
+}
+
+@keyframes surpriseFall {
+    0% { transform: translateY(0) translateX(0) rotate(0deg) scale(0.7); opacity: 0; }
+    12% { opacity: 1; }
+    85% { opacity: 1; }
+    100% { transform: translateY(110dvh) translateX(var(--fall-drift, 30px)) rotate(320deg) scale(1.1); opacity: 0; }
+}
+
+.live-surprise-card {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 340px;
+    padding: 28px 22px 22px;
+    border-radius: 28px;
+    background: linear-gradient(160deg, #161322 0%, #0d0c14 100%);
+    border: 1px solid rgba(235, 208, 154, 0.42);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 240, 205, 0.2);
+    text-align: center;
+    color: #fdf5e6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    animation: modalPop 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    overflow: hidden;
+}
+
+.surprise-glow-ring {
+    position: absolute;
+    top: -60px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(235, 204, 138, 0.22) 0%, transparent 68%);
+    pointer-events: none;
+}
+
+.surprise-badge-icon {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    border-radius: 22px;
+    background: rgba(235, 208, 154, 0.14);
+    border: 1px solid rgba(235, 208, 154, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    box-shadow: 0 10px 26px rgba(235, 208, 154, 0.16);
+}
+
+.surprise-title {
+    margin: 4px 0 0;
+    font-size: 18px;
+    font-weight: 800;
+    background: linear-gradient(180deg, #fff9ea 0%, #ebd096 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.surprise-message {
+    margin: 0;
+    font-size: 13.8px;
+    line-height: 1.75;
+    color: #e6dcc8;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.surprise-signature {
+    font-size: 11px;
+    font-weight: 700;
+    color: #c5b085;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: rgba(235, 208, 154, 0.1);
+    border: 1px solid rgba(235, 208, 154, 0.22);
+    margin-top: 2px;
+}
+
+.surprise-close-btn {
+    width: 100%;
+    margin-top: 8px;
+    padding: 12px 16px;
+    border-radius: 15px;
+    border: none;
+    background: linear-gradient(135deg, #c89b44 0%, #f0d38c 100%);
+    color: #171208;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 8px 22px rgba(200, 155, 68, 0.32);
+}
+
+/* ---------- هـ) دنیای اختصاصی مدیریت مهدی (Mahdi Admin World) ---------- */
+.mahdi-admin-world {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    background: radial-gradient(circle at 18% 0%, #1c182c 0%, #09090e 58%, #050508 100%);
+    color: #f6eedc;
+    display: none;
+    justify-content: center;
+    align-items: center;
+}
+
+.mahdi-admin-world.active {
+    display: flex;
+    animation: adminWorldEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes adminWorldEnter {
+    from { opacity: 0; transform: scale(0.97); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.admin-world-shell {
+    width: 100%;
+    max-width: 480px;
+    height: 100%;
+    max-height: 920px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+}
+
+@media (min-width: 501px) {
+    .admin-world-shell {
+        height: 94vh;
+        border-radius: 30px;
+        border: 1px solid rgba(235, 208, 154, 0.22);
+        background: rgba(12, 12, 18, 0.92);
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.72);
+    }
+}
+
+.admin-world-header {
+    padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 1px solid rgba(235, 208, 154, 0.14);
+    background: rgba(14, 14, 22, 0.92);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    flex-shrink: 0;
+}
+
+.admin-brand-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.admin-crown-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #c6973c 0%, #f1d48a 100%);
+    color: #161006;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    box-shadow: 0 8px 20px rgba(212, 168, 76, 0.3);
+    flex-shrink: 0;
+}
+
+.admin-brand-texts {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.admin-brand-texts h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    color: #fdf6e7;
+}
+
+.admin-live-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: #b7ac96;
+    margin-top: 2px;
+}
+
+.admin-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #64748b;
+}
+
+.admin-live-dot.online {
+    background: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+}
+
+.admin-close-btn {
+    padding: 8px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(235, 208, 154, 0.22);
+    background: rgba(255, 255, 255, 0.06);
+    color: #f4e6c8;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.admin-nav-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    border-bottom: 1px solid rgba(235, 208, 154, 0.1);
+    flex-shrink: 0;
+}
+
+.admin-nav-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.admin-tab-btn {
+    padding: 8px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(235, 208, 154, 0.14);
+    background: rgba(255, 255, 255, 0.04);
+    color: #b9ae97;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s ease;
+}
+
+.admin-tab-btn.active {
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.24) 0%, rgba(235, 208, 154, 0.14) 100%);
+    border-color: rgba(235, 208, 154, 0.5);
+    color: #fdf6e7;
+}
+
+.admin-toast-bar {
+    position: absolute;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: linear-gradient(135deg, #c6973c 0%, #f1d48a 100%);
+    color: #161006;
+    font-size: 12.5px;
+    font-weight: 800;
+    padding: 9px 18px;
+    border-radius: 999px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 30;
+    white-space: nowrap;
+}
+
+.admin-toast-bar.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+.admin-world-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 14px 14px calc(32px + env(safe-area-inset-bottom, 0px));
+}
+
+.admin-pane {
+    display: none;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.admin-pane.active {
+    display: flex;
+    animation: fadeIn 0.2s ease;
+}
+
+.admin-card {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(235, 208, 154, 0.15);
+    border-radius: 22px;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+}
+
+.admin-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.admin-card-head h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 800;
+    color: #fdf6e7;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.admin-card-head h3 i {
+    color: #e6c478;
+}
+
+.admin-card-desc {
+    margin: -4px 0 2px;
+    font-size: 11.8px;
+    color: #9e9482;
+    line-height: 1.55;
+}
+
+.admin-live-tag {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    white-space: nowrap;
+}
+
+.admin-live-tag.gold {
+    background: rgba(235, 208, 154, 0.14);
+    color: #f3d58d;
+    border-color: rgba(235, 208, 154, 0.3);
+}
+
+/* کارت‌های انتخاب تم */
+.admin-themes-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.theme-choice-card {
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 16px;
+    border: 1.5px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.03);
+    color: #fdf6e7;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    text-align: right;
+    transition: all 0.2s ease;
+}
+
+.theme-choice-card.active {
+    background: rgba(235, 208, 154, 0.11);
+    border-color: #e6c478;
+    box-shadow: 0 6px 20px rgba(212, 175, 55, 0.16);
+}
+
+.theme-preview-swatch {
+    width: 44px;
+    height: 36px;
+    border-radius: 11px;
+    display: flex;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    flex-shrink: 0;
+}
+
+.theme-preview-swatch span { flex: 1; }
+.swatch-classic span:nth-child(1) { background: #f8fafc; }
+.swatch-classic span:nth-child(2) { background: #4f46e5; }
+.swatch-classic span:nth-child(3) { background: #ffffff; }
+
+.swatch-obsidian span:nth-child(1) { background: #09090d; }
+.swatch-obsidian span:nth-child(2) { background: #d8b263; }
+.swatch-obsidian span:nth-child(3) { background: #1c1c28; }
+
+.swatch-rose span:nth-child(1) { background: #fff5f7; }
+.swatch-rose span:nth-child(2) { background: #e11d48; }
+.swatch-rose span:nth-child(3) { background: #fda4af; }
+
+.swatch-night span:nth-child(1) { background: #0b1120; }
+.swatch-night span:nth-child(2) { background: #6366f1; }
+.swatch-night span:nth-child(3) { background: #1e293b; }
+
+.swatch-gala span:nth-child(1) { background: #140f1f; }
+.swatch-gala span:nth-child(2) { background: #eab676; }
+.swatch-gala span:nth-child(3) { background: #d96c8a; }
+
+.theme-choice-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.theme-choice-info strong {
+    font-size: 13.5px;
+    font-weight: 800;
+}
+
+.theme-choice-info small {
+    font-size: 11px;
+    color: #a39a89;
+}
+
+.theme-check-ic {
+    font-size: 18px;
+    color: rgba(255, 255, 255, 0.14);
+    flex-shrink: 0;
+}
+
+.theme-choice-card.active .theme-check-ic {
+    color: #f0d38c;
+}
+
+/* فیلدها و دکمه‌های ادمین */
+.admin-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.admin-field label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #c5b89e;
+}
+
+.admin-input,
+.admin-textarea {
+    width: 100%;
+    padding: 10px 13px;
+    border-radius: 13px;
+    border: 1px solid rgba(235, 208, 154, 0.18);
+    background: rgba(8, 8, 14, 0.65);
+    color: #fdf6e7;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.admin-input:focus,
+.admin-textarea:focus {
+    border-color: #e6c478;
+}
+
+.admin-textarea {
+    resize: vertical;
+    line-height: 1.65;
+}
+
+.admin-primary-btn {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+}
+
+.admin-primary-btn.gold-btn {
+    background: linear-gradient(135deg, #c6973c 0%, #f1d48a 100%);
+    color: #161006;
+}
+
+.admin-secondary-btn {
+    padding: 11px 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(235, 208, 154, 0.25);
+    background: rgba(255, 255, 255, 0.06);
+    color: #f6eedc;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.admin-danger-btn {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    background: rgba(239, 68, 68, 0.12);
+    color: #fca5a5;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.admin-btn-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.admin-btn-row .admin-primary-btn {
+    flex: 1;
+}
+
+.admin-icon-picker {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
+.admin-ic-pill {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.admin-ic-pill.active {
+    border-color: #f0d38c;
+    background: rgba(235, 208, 154, 0.18);
+}
+
+.admin-effects-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+}
+
+.admin-effect-pill {
+    padding: 9px 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.04);
+    color: #d8ceba;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.admin-effect-pill.active {
+    border-color: #f0d38c;
+    background: rgba(235, 208, 154, 0.16);
+    color: #fdf6e7;
+}
+
+/* سوییچ‌های مدرن ادمین */
+.admin-switches-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.admin-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 0;
+}
+
+.admin-toggle-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.admin-toggle-text strong {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f6eedc;
+}
+
+.admin-toggle-text small {
+    font-size: 11px;
+    color: #9e9482;
+}
+
+.admin-switch {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+    flex-shrink: 0;
+}
+
+.admin-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.admin-slider {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    transition: background 0.2s ease;
+}
+
+.admin-slider::before {
+    content: '';
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    left: 3px;
+    bottom: 3px;
+    background: #ffffff;
+    border-radius: 50%;
+    transition: transform 0.2s ease;
+}
+
+.admin-switch input:checked + .admin-slider {
+    background: linear-gradient(135deg, #c6973c 0%, #f0d38c 100%);
+}
+
+.admin-switch input:checked + .admin-slider::before {
+    transform: translateX(20px);
+    background: #161006;
+}
+
+/* داشبورد آمار */
+.admin-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+
+.admin-stat-box {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(235, 208, 154, 0.16);
+    border-radius: 18px;
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.admin-stat-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #b7ac96;
+}
+
+.admin-stat-num {
+    font-size: 22px;
+    font-weight: 900;
+    background: linear-gradient(180deg, #fff9ea 0%, #ebd096 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.admin-stat-box small {
+    font-size: 10.5px;
+    color: #8c8270;
+}
+
+.admin-tools-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+/* ==================== ۱۰. استایل‌های نسخه ۲۴ (فاز ۳): تم سالگردی ویژه + کارت موقت هوم + سفر ۶ مرحله‌ای سالگرد ==================== */
+
+/* ارتقای تم «گالای سالگرد» (Anniversary Gala) به تم کاملاً جشن سالگرد (مخملی، شامپاینی-طلایی و درخشان) */
+:root[data-theme="anniversary_gala"] body {
+    background-color: #0b0612;
+    background-image:
+        radial-gradient(circle at 15% 12%, rgba(234, 182, 118, 0.16) 0%, transparent 42%),
+        radial-gradient(circle at 86% 18%, rgba(217, 108, 138, 0.14) 0%, transparent 40%),
+        radial-gradient(circle at 50% 92%, rgba(234, 182, 118, 0.12) 0%, transparent 50%);
+}
+
+:root[data-theme="anniversary_gala"] .app-container {
+    background: linear-gradient(170deg, #160e22 0%, #100a19 55%, #160d1f 100%);
+    border: 1px solid rgba(238, 198, 134, 0.28);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.68), 0 0 40px rgba(234, 182, 118, 0.08);
+}
+
+:root[data-theme="anniversary_gala"] .square-card {
+    background: linear-gradient(145deg, rgba(38, 25, 56, 0.92) 0%, rgba(25, 17, 38, 0.96) 100%);
+    border-color: rgba(238, 198, 134, 0.22);
+}
+
+:root[data-theme="anniversary_gala"] .square-card:hover {
+    border-color: rgba(238, 198, 134, 0.5);
+    box-shadow: 0 14px 32px -6px rgba(0, 0, 0, 0.68), 0 0 18px rgba(238, 198, 134, 0.14);
+}
+
+:root[data-theme="anniversary_gala"] .greeting-texts h1 {
+    background: linear-gradient(180deg, #fff8ea 0%, #f0cd8b 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* ---------- الف) کارت موقت سالگرد روی صفحه هوم ---------- */
+.home-anniv-card {
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 14px;
+    padding: 14px 15px;
+    border-radius: 22px;
+    background: linear-gradient(135deg, #1b1126 0%, #120b1a 52%, #231428 100%);
+    border: 1px solid rgba(238, 198, 134, 0.48);
+    box-shadow:
+        0 14px 32px -8px rgba(12, 6, 20, 0.55),
+        0 0 24px rgba(234, 182, 118, 0.14),
+        inset 0 1px 0 rgba(255, 240, 205, 0.24);
+    color: #fdf4e4;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    flex-shrink: 0;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+}
+
+.home-anniv-card:active {
+    transform: scale(0.985);
+}
+
+.home-anniv-card.is-shake {
+    animation: annivGentleShake 0.42s ease;
+}
+
+@keyframes annivGentleShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    45% { transform: translateX(6px); }
+    70% { transform: translateX(-4px); }
+}
+
+.home-anniv-shimmer {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 20%, rgba(246, 218, 160, 0.14) 50%, transparent 80%);
+    transform: translateX(-120%);
+    animation: annivCardShimmer 4.5s ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes annivCardShimmer {
+    0%, 55% { transform: translateX(-120%); }
+    100% { transform: translateX(130%); }
+}
+
+.home-anniv-top {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.home-anniv-badge {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #f3d796;
+    background: rgba(238, 198, 134, 0.14);
+    border: 1px solid rgba(238, 198, 134, 0.3);
+    padding: 3px 9px;
+    border-radius: 999px;
+}
+
+.home-anniv-status-chip {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.09);
+    color: #e2d5c0;
+}
+
+.home-anniv-card.mode-live .home-anniv-status-chip {
+    background: linear-gradient(135deg, #c6973c 0%, #f1d48a 100%);
+    color: #161006;
+}
+
+.home-anniv-main {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.home-anniv-crest {
+    width: 46px;
+    height: 46px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(238, 198, 134, 0.24) 0%, rgba(217, 108, 138, 0.22) 100%);
+    border: 1px solid rgba(238, 198, 134, 0.45);
+    color: #f6dc9c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+    box-shadow: 0 6px 18px rgba(234, 182, 118, 0.22);
+}
+
+.home-anniv-texts {
+    flex: 1;
+    min-width: 0;
+}
+
+.home-anniv-texts h3 {
+    margin: 0 0 3px;
+    font-size: 14.5px;
+    font-weight: 800;
+    background: linear-gradient(180deg, #fff9ec 0%, #efd293 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.home-anniv-texts p {
+    margin: 0;
+    font-size: 11.8px;
+    color: #d6c5cf;
+    line-height: 1.5;
+}
+
+.home-anniv-countdown {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 8px 10px;
+    border-radius: 14px;
+    background: rgba(8, 5, 14, 0.58);
+    border: 1px solid rgba(238, 198, 134, 0.25);
+}
+
+.anniv-cd-box {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+}
+
+.anniv-cd-box span {
+    font-family: 'Cormorant Garamond', 'Georgia', serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: #f8e6be;
+    line-height: 1;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
+.anniv-cd-box small {
+    font-size: 8.5px;
+    color: #bda9b8;
+    font-weight: 600;
+}
+
+.anniv-cd-sep {
+    font-size: 14px;
+    font-weight: 800;
+    color: rgba(238, 198, 134, 0.6);
+    padding-bottom: 10px;
+}
+
+.home-anniv-cta-row {
+    position: relative;
+    z-index: 1;
+    display: flex;
+}
+
+.home-anniv-cta-btn {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #c6923c 0%, #f1d48a 52%, #e49aa9 100%);
+    color: #1a1008;
+    font-size: 12.8px;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 8px 20px rgba(212, 165, 82, 0.3);
+}
+
+/* ---------- ب) تجربه سینمایی ۶ مرحله‌ای سالگرد آشنایی ---------- */
+.anniv-journey-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 3300;
+    background:
+        radial-gradient(circle at 20% 10%, rgba(234, 182, 118, 0.18) 0%, transparent 42%),
+        radial-gradient(circle at 82% 88%, rgba(217, 108, 138, 0.18) 0%, transparent 45%),
+        linear-gradient(165deg, #140b1d 0%, #09060e 55%, #160c1b 100%);
+    color: #fdf4e6;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+}
+
+.anniv-journey-overlay.active {
+    display: flex;
+    animation: fadeIn 0.3s ease;
+}
+
+.anniv-celebration-particles {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 2;
+}
+
+.anniv-burst-spark {
+    position: absolute;
+    pointer-events: none;
+    font-size: 20px;
+    animation: annivSparkBurst var(--b-dur, 2.2s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes annivSparkBurst {
+    0% { transform: translate(0, 0) scale(0.4) rotate(0deg); opacity: 1; }
+    100% { transform: translate(var(--bx, 0px), var(--by, -160px)) scale(1.2) rotate(260deg); opacity: 0; }
+}
+
+.anniv-journey-shell {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    max-width: 470px;
+    height: 100%;
+    max-height: 920px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+@media (min-width: 501px) {
+    .anniv-journey-shell {
+        height: 94vh;
+        border-radius: 30px;
+        border: 1px solid rgba(238, 198, 134, 0.28);
+        background: rgba(12, 7, 19, 0.82);
+        box-shadow: 0 32px 90px rgba(0, 0, 0, 0.78);
+    }
+}
+
+.anniv-journey-topbar {
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.anniv-progress-bars {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+}
+
+.anniv-prog-seg {
+    flex: 1;
+    height: 3.5px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+}
+
+.anniv-prog-seg.done,
+.anniv-prog-seg.active {
+    background: linear-gradient(90deg, #d8a251 0%, #f5dc9f 60%, #e48fa8 100%);
+    box-shadow: 0 0 8px rgba(238, 198, 134, 0.55);
+}
+
+.anniv-topbar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.anniv-step-indicator {
+    font-size: 11px;
+    font-weight: 700;
+    color: #d6c29d;
+}
+
+.anniv-preview-pill {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 99px;
+    background: rgba(245, 158, 11, 0.2);
+    color: #fcd34d;
+    border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.anniv-close-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid rgba(238, 198, 134, 0.26);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fdf4e6;
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.anniv-stages-viewport {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+}
+
+.anniv-stage {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.anniv-stage.active {
+    display: flex;
+    animation: annivStageIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes annivStageIn {
+    from { opacity: 0; transform: translateY(16px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.anniv-stage-center {
+    flex: 1;
+    padding: 24px 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 14px;
+}
+
+.anniv-stage-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 12px 16px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+}
+
+.anniv-eyebrow-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: rgba(238, 198, 134, 0.13);
+    border: 1px solid rgba(238, 198, 134, 0.35);
+    color: #f3d696;
+    font-size: 11.5px;
+    font-weight: 800;
+}
+
+.anniv-hero-title {
+    margin: 4px 0 0;
+    font-size: 24px;
+    font-weight: 900;
+    line-height: 1.4;
+    background: linear-gradient(180deg, #fffaf0 0%, #f2d493 62%, #d89b6e 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.anniv-hero-sub {
+    margin: 0;
+    max-width: 300px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #d6c5d0;
+}
+
+.anniv-stage-title {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 900;
+    background: linear-gradient(180deg, #fffaf0 0%, #efd291 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.anniv-stage-sub {
+    margin: -4px 0 4px;
+    font-size: 12.5px;
+    color: #cbb9c9;
+    line-height: 1.6;
+}
+
+/* مرحله ۱: دکمه لمسی نگه دار */
+.anniv-hold-wrap {
+    margin-top: 18px;
+}
+
+.anniv-hold-btn {
+    position: relative;
+    width: 136px;
+    height: 136px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s ease;
+}
+
+.anniv-hold-btn.holding {
+    transform: scale(0.94);
+}
+
+.anniv-hold-ring {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.anniv-ring-bg {
+    fill: none;
+    stroke: rgba(238, 198, 134, 0.22);
+    stroke-width: 4;
+}
+
+.anniv-ring-fill {
+    fill: none;
+    stroke: #f3d58d;
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 339.292;
+    stroke-dashoffset: 339.292;
+    filter: drop-shadow(0 0 8px rgba(243, 213, 141, 0.8));
+}
+
+.anniv-hold-core {
+    width: 108px;
+    height: 108px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 25%, #3a2344 0%, #190f22 70%);
+    border: 1.5px solid rgba(238, 198, 134, 0.5);
+    box-shadow: 0 0 36px rgba(234, 182, 118, 0.24), inset 0 1px 0 rgba(255, 240, 205, 0.25);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: #f6dc9c;
+}
+
+.anniv-hold-core i {
+    font-size: 26px;
+    filter: drop-shadow(0 0 10px rgba(246, 220, 156, 0.55));
+}
+
+.anniv-hold-core span {
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    color: #fdf4e6;
+}
+
+/* مرحله ۲: آمار یک‌ساله Wrapped */
+.anniv-wrapped-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.anniv-wrap-card {
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.06) 0%, rgba(238, 198, 134, 0.05) 100%);
+    border: 1px solid rgba(238, 198, 134, 0.22);
+    border-radius: 20px;
+    padding: 14px 11px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+}
+
+.anniv-wrap-card.wide {
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, rgba(234, 182, 118, 0.16) 0%, rgba(217, 108, 138, 0.14) 100%);
+    border-color: rgba(238, 198, 134, 0.42);
+}
+
+.anniv-wrap-ic {
+    font-size: 20px;
+    margin-bottom: 2px;
+}
+
+.anniv-wrap-val {
+    font-family: 'Cormorant Garamond', 'Vazirmatn', serif;
+    font-size: 26px;
+    font-weight: 900;
+    line-height: 1.1;
+    background: linear-gradient(180deg, #fffaf0 0%, #efd291 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.anniv-wrap-lbl {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #f4e6d0;
+}
+
+.anniv-wrap-sub {
+    font-size: 10.5px;
+    color: #bcaab9;
+}
+
+.anniv-wrapped-footer {
+    margin: 6px 0 0;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #efd293;
+    line-height: 1.7;
+}
+
+/* مرحله ۳: کارت‌های مخفی سه‌بعدی */
+.anniv-flip-grid {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 4px;
+}
+
+.anniv-flip-card {
+    width: 100%;
+    min-height: 118px;
+    perspective: 1000px;
+    cursor: pointer;
+}
+
+.anniv-flip-inner {
+    position: relative;
+    width: 100%;
+    min-height: 118px;
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    transform-style: preserve-3d;
+}
+
+.anniv-flip-card.flipped .anniv-flip-inner {
+    transform: rotateY(180deg);
+}
+
+.anniv-flip-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 20px;
+    padding: 15px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.anniv-flip-front {
+    background: linear-gradient(145deg, rgba(42, 26, 62, 0.92) 0%, rgba(22, 13, 34, 0.96) 100%);
+    border: 1px solid rgba(238, 198, 134, 0.36);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+}
+
+.anniv-flip-front .flip-ic {
+    font-size: 24px;
+}
+
+.anniv-flip-front strong {
+    font-size: 14px;
+    font-weight: 800;
+    color: #fdf4e4;
+}
+
+.anniv-flip-front small {
+    font-size: 10.5px;
+    color: #d9be89;
+}
+
+.anniv-flip-back {
+    position: relative;
+    transform: rotateY(180deg);
+    background: linear-gradient(145deg, rgba(234, 182, 118, 0.18) 0%, rgba(36, 20, 48, 0.96) 100%);
+    border: 1.5px solid rgba(243, 213, 141, 0.65);
+    box-shadow: 0 12px 30px rgba(212, 165, 82, 0.18);
+    text-align: center;
+}
+
+.anniv-flip-back .flip-back-title {
+    font-size: 11px;
+    font-weight: 800;
+    color: #f3d58d;
+}
+
+.anniv-flip-back p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #fff8ed;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* مرحله ۴: نامه سالگرد */
+.anniv-letter-card {
+    width: 100%;
+    padding: 22px 18px;
+    border-radius: 26px;
+    background: linear-gradient(160deg, rgba(35, 22, 48, 0.94) 0%, rgba(16, 10, 24, 0.98) 100%);
+    border: 1px solid rgba(238, 198, 134, 0.42);
+    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 240, 205, 0.18);
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.anniv-letter-ornament {
+    text-align: center;
+    font-size: 12px;
+    letter-spacing: 6px;
+    color: #e6c278;
+}
+
+.anniv-letter-title {
+    margin: 0;
+    text-align: center;
+    font-size: 17px;
+    font-weight: 900;
+    color: #f8e5bd;
+}
+
+.anniv-letter-body {
+    font-size: 14px;
+    line-height: 2;
+    color: #f2e8dc;
+    white-space: pre-wrap;
+    word-break: break-word;
+    min-height: 120px;
+}
+
+.anniv-letter-body.typing::after {
+    content: '▍';
+    color: #f3d58d;
+    margin-right: 2px;
+    animation: relSepBlink 0.7s infinite alternate;
+}
+
+.anniv-letter-sign {
+    text-align: left;
+    font-size: 13px;
+    font-weight: 800;
+    color: #f0cf89;
+    padding-top: 6px;
+    border-top: 1px dashed rgba(238, 198, 134, 0.25);
+    transition: opacity 0.4s ease;
+}
+
+.anniv-skip-type-btn {
+    align-self: center;
+    padding: 7px 14px;
+    border-radius: 99px;
+    border: 1px solid rgba(238, 198, 134, 0.3);
+    background: rgba(255, 255, 255, 0.06);
+    color: #f2d79c;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* مرحله ۵: سالن سینمای ویدیو */
+.anniv-cinema-frame {
+    width: 100%;
+    border-radius: 22px;
+    overflow: hidden;
+    background: #040307;
+    border: 1.5px solid rgba(238, 198, 134, 0.48);
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.75), 0 0 36px rgba(234, 182, 118, 0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 220px;
+}
+
+.anniv-cinema-frame video {
+    width: 100%;
+    max-height: 58dvh;
+    display: block;
+    background: #000000;
+}
+
+.anniv-no-video-note {
+    padding: 40px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    color: #b7a5b7;
+    font-size: 12.5px;
+}
+
+.anniv-no-video-note i {
+    font-size: 32px;
+    color: #e6c278;
+}
+
+.anniv-download-btn {
+    padding: 10px 18px;
+    border-radius: 14px;
+    border: 1px solid rgba(238, 198, 134, 0.35);
+    background: rgba(238, 198, 134, 0.12);
+    color: #f6dc9c;
+    text-decoration: none;
+    font-size: 12.5px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+/* مرحله ۶: یادگاری سال دوم */
+.anniv-wish-card {
+    width: 100%;
+    padding: 22px 18px;
+    border-radius: 26px;
+    background: linear-gradient(160deg, rgba(36, 22, 50, 0.94) 0%, rgba(16, 10, 24, 0.98) 100%);
+    border: 1px solid rgba(238, 198, 134, 0.4);
+    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.anniv-wish-crest {
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+    background: rgba(238, 198, 134, 0.16);
+    border: 1px solid rgba(238, 198, 134, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+}
+
+.anniv-wish-form {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.anniv-wish-textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 16px;
+    border: 1px solid rgba(238, 198, 134, 0.3);
+    background: rgba(8, 5, 14, 0.72);
+    color: #fdf4e6;
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.7;
+    resize: vertical;
+    outline: none;
+}
+
+.anniv-wish-textarea:focus {
+    border-color: #f3d58d;
+}
+
+.anniv-gold-action-btn {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 15px;
+    border: none;
+    background: linear-gradient(135deg, #c6923c 0%, #f1d48a 100%);
+    color: #181006;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 900;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 8px 22px rgba(200, 150, 62, 0.34);
+}
+
+.anniv-ghost-btn {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(238, 198, 134, 0.3);
+    background: rgba(255, 255, 255, 0.06);
+    color: #f4e6cc;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+}
+
+.anniv-wish-saved-box {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.anniv-saved-check {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: rgba(16, 185, 129, 0.2);
+    border: 1.5px solid #34d399;
+    color: #34d399;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+}
+
+.anniv-wish-saved-box h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    color: #f6dc9c;
+}
+
+.anniv-wish-saved-box blockquote {
+    margin: 0;
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(238, 198, 134, 0.1);
+    border-right: 3px solid #f0cf89;
+    color: #fff6e8;
+    font-size: 13.5px;
+    line-height: 1.7;
+    text-align: right;
+    white-space: pre-wrap;
+}
+
+.anniv-closing-note {
+    margin: 2px 0 4px;
+    font-size: 12.5px;
+    color: #d6c5d0;
+    line-height: 1.65;
+}
+
+.anniv-end-actions {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+/* نوار ناوبری پایین مراحل */
+.anniv-journey-nav {
+    padding: 10px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-top: 1px solid rgba(238, 198, 134, 0.14);
+    background: rgba(10, 6, 16, 0.88);
+    backdrop-filter: blur(12px);
+    flex-shrink: 0;
+}
+
+.anniv-nav-btn {
+    padding: 11px 18px;
+    border-radius: 14px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+}
+
+.anniv-nav-btn.ghost {
+    border: 1px solid rgba(238, 198, 134, 0.25);
+    background: rgba(255, 255, 255, 0.05);
+    color: #e8d8bd;
+}
+
+.anniv-nav-btn.primary {
+    flex: 1;
+    border: none;
+    background: linear-gradient(135deg, #c6923c 0%, #f1d48a 100%);
+    color: #181006;
+    box-shadow: 0 6px 18px rgba(200, 150, 62, 0.3);
+}
+
+/* ---------- ج) استایل‌های تب ۵ دنیای مدیریت مهدی (سالگرد آشنایی) ---------- */
+.admin-tab-btn.anniv-tab-pill {
+    border-color: rgba(238, 198, 134, 0.36);
+    color: #f3d58d;
+}
+
+.anniv-admin-hero-card {
+    background: linear-gradient(145deg, rgba(234, 182, 118, 0.12) 0%, rgba(217, 108, 138, 0.09) 100%);
+    border-color: rgba(238, 198, 134, 0.34);
+}
+
+.admin-mode-segment {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+
+.admin-mode-btn {
+    padding: 10px 6px;
+    border-radius: 13px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(8, 8, 14, 0.55);
+    color: #bfb49d;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.2s ease;
+}
+
+.admin-mode-btn.active {
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.26) 0%, rgba(235, 208, 154, 0.14) 100%);
+    border-color: #f0d38c;
+    color: #fdf6e7;
+}
+
+.admin-tracker-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+}
+
+.admin-tracker-item {
+    background: rgba(8, 8, 14, 0.52);
+    border: 1px solid rgba(235, 208, 154, 0.14);
+    border-radius: 14px;
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.admin-tracker-item span {
+    font-size: 10.5px;
+    color: #9e9482;
+}
+
+.admin-tracker-item strong {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #f4dfb2;
+}
+
+.admin-tracker-wish-box {
+    background: rgba(235, 208, 154, 0.08);
+    border: 1px solid rgba(235, 208, 154, 0.2);
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.admin-tracker-wish-box small {
+    font-size: 10.5px;
+    color: #c5b493;
+    font-weight: 700;
+}
+
+.admin-tracker-wish-box div {
+    font-size: 12.8px;
+    color: #fdf5e6;
+    line-height: 1.6;
+    white-space: pre-wrap;
+}
+
+.admin-mini-reset-btn {
+    padding: 5px 10px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: #e2d6be;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.admin-mini-reset-btn.danger {
+    border-color: rgba(239, 68, 68, 0.35);
+    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.12);
+}
+
+.admin-two-col {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+}
+
+@media (max-width: 390px) {
+    .admin-two-col {
+        grid-template-columns: 1fr;
+    }
+}
+
+.admin-flip-editor-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.admin-flip-editor-item {
+    background: rgba(8, 8, 14, 0.56);
+    border: 1px solid rgba(235, 208, 154, 0.2);
+    border-radius: 16px;
+    padding: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.admin-flip-editor-top {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.admin-flip-icon-inp {
+    width: 48px !important;
+    text-align: center;
+    font-size: 17px !important;
+    padding: 8px 4px !important;
+    flex-shrink: 0;
+}
+
+.admin-video-upload-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.admin-upload-progress {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px;
+    border-radius: 12px;
+    background: rgba(235, 208, 154, 0.12);
+    color: #f3d58d;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.admin-video-preview-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-end;
+}
+
+.admin-video-preview-wrap video {
+    width: 100%;
+    max-height: 220px;
+    border-radius: 14px;
+    background: #000000;
+    border: 1px solid rgba(235, 208, 154, 0.26);
+}
+
+.admin-publish-insta-box {
+    margin-top: 6px;
+    padding: 12px;
+    border-radius: 16px;
+    background: rgba(225, 29, 72, 0.08);
+    border: 1px dashed rgba(244, 63, 94, 0.4);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.admin-publish-insta-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    color: #fda4af;
+}
+
+.admin-save-sticky-wrap {
+    position: sticky;
+    bottom: 0;
+    padding-top: 8px;
+    padding-bottom: 4px;
+    background: linear-gradient(180deg, transparent 0%, rgba(10, 10, 16, 0.96) 35%);
 }

@@ -18,29 +18,20 @@ async function getDb() {
     return sb;
 }
 
-// ==================== سیستم ضد بنر تبلیغاتی (ایزوله‌سازی کامل محیط برنامه) ====================
-const allowedRootIds = new Set(['otaUpdateBanner', 'loginScreen', 'actionModal', 'partnerProfileModal', 'settingsModal', 'appContainer']);
+// ==================== پاکسازی سبک و هدفمند بنرهای تزریقی (بدون حذف مدال‌ها و پنل‌های جدید) ====================
 function removeInjectedBanners() {
     document.querySelectorAll('a[href*="netlify"]:not(.square-card), iframe[src*="netlify"], [id*="netlify"], [class*="netlify"], div[data-netlify-deploy-drawer]').forEach(el => {
-        el.style.setProperty('display', 'none', 'important');
-        el.style.setProperty('opacity', '0', 'important');
-        el.style.setProperty('pointer-events', 'none', 'important');
         el.remove();
     });
-    Array.from(document.body.children).forEach(child => {
-        const tag = child.tagName.toLowerCase();
-        if (tag !== 'script' && tag !== 'style' && tag !== 'link' && !allowedRootIds.has(child.id)) {
-            child.style.setProperty('display', 'none', 'important');
-            child.remove();
-        }
-    });
 }
-removeInjectedBanners();
-const bannerObserver = new MutationObserver(() => removeInjectedBanners());
-window.addEventListener('DOMContentLoaded', () => {
-    removeInjectedBanners();
-    bannerObserver.observe(document.body, { childList: true, subtree: true });
-});
+window.addEventListener('DOMContentLoaded', removeInjectedBanners);
+
+function isMissingRpcError(err) {
+    if (!err) return false;
+    const code = String(err.code || '');
+    const msg = String(err.message || '');
+    return code === 'PGRST202' || code === '42883' || msg.includes('Could not find the function');
+}
 
 // ==================== قفل هوشمند صفحه و کیبورد برای iOS و Android ====================
 function syncViewport() {
@@ -663,9 +654,15 @@ window.toggleMessageSelection = function(docId) {
 };
 
 function updateSelectionUI() {
-    document.querySelectorAll('.message-wrapper').forEach(w => {
-        const id = w.dataset.id;
-        w.classList.toggle('selected', selectedMsgIds.has(id));
+    chatDomMap.forEach((entry, id) => {
+        const isSel = selectedMsgIds.has(id);
+        entry.wrapper.classList.toggle('selected', isSel);
+        const data = cachedMessages.get(id);
+        if (data) {
+            const msgDateObj = data.dateObj || new Date();
+            const timeString = msgDateObj.getHours().toString().padStart(2, '0') + ":" + msgDateObj.getMinutes().toString().padStart(2, '0');
+            entry.signature = buildMessageSignature(data, data.sender === currentUser, isSel, timeString, detectMagicKey(data.text) !== null);
+        }
     });
     const count = selectedMsgIds.size;
     document.getElementById('selectionCountText').textContent = count > 0 ? `${count} پیام انتخاب شده` : 'پیامی انتخاب نشده ';
@@ -1288,8 +1285,21 @@ window.addTodoItem = async function(catId) {
     renderTodoCategoriesList();
 
     try {
-        const { error } = await sb.from('todo_categories').update({ items: currentItems }).eq('id', catId);
-        if (error) throw error;
+        const { data, error } = await sb.rpc('add_todo_item', {
+            p_cat_id: catId,
+            p_item: newItem
+        });
+        if (error) {
+            if (isMissingRpcError(error)) {
+                const { error: fbErr } = await sb.from('todo_categories').update({ items: currentItems }).eq('id', catId);
+                if (fbErr) throw fbErr;
+            } else {
+                throw error;
+            }
+        } else if (Array.isArray(data)) {
+            catData.items = data;
+            renderTodoCategoriesList();
+        }
     } catch (err) {
         console.error(err);
     }
@@ -1310,8 +1320,21 @@ window.toggleTodoItem = async function(catId, itemId) {
 
     if (navigator.vibrate) navigator.vibrate(20);
     try {
-        const { error } = await sb.from('todo_categories').update({ items: updatedItems }).eq('id', catId);
-        if (error) throw error;
+        const { data, error } = await sb.rpc('toggle_todo_item', {
+            p_cat_id: catId,
+            p_item_id: itemId
+        });
+        if (error) {
+            if (isMissingRpcError(error)) {
+                const { error: fbErr } = await sb.from('todo_categories').update({ items: updatedItems }).eq('id', catId);
+                if (fbErr) throw fbErr;
+            } else {
+                throw error;
+            }
+        } else if (Array.isArray(data)) {
+            catData.items = data;
+            renderTodoCategoriesList();
+        }
     } catch (err) {
         console.error(err);
     }
@@ -1325,8 +1348,21 @@ window.deleteTodoItem = async function(catId, itemId) {
     catData.items = updatedItems;
     renderTodoCategoriesList();
     try {
-        const { error } = await sb.from('todo_categories').update({ items: updatedItems }).eq('id', catId);
-        if (error) throw error;
+        const { data, error } = await sb.rpc('delete_todo_item', {
+            p_cat_id: catId,
+            p_item_id: itemId
+        });
+        if (error) {
+            if (isMissingRpcError(error)) {
+                const { error: fbErr } = await sb.from('todo_categories').update({ items: updatedItems }).eq('id', catId);
+                if (fbErr) throw fbErr;
+            } else {
+                throw error;
+            }
+        } else if (Array.isArray(data)) {
+            catData.items = data;
+            renderTodoCategoriesList();
+        }
     } catch (err) {
         console.error(err);
     }
@@ -1435,7 +1471,7 @@ function renderTodoCategoriesList() {
 }
 
 // ==================== ۳. سیستم نصب بومی (PWA)، آپدیت خودکار (OTA) و نوتیفیکیشن محلی — نسخه ۱۸ (Supabase) ====================
-const CURRENT_APP_VERSION = '21.2';
+const CURRENT_APP_VERSION = '24.0';
 let deferredInstallPrompt = window.__earlyInstallPrompt || null;
 let waitingServiceWorker = null;
 
@@ -2045,8 +2081,22 @@ window.toggleInstaLike = async function(postId, mediaWrapEl = null, forceLike = 
     renderInstaFeedList();
 
     try {
-        const { error } = await sb.from('insta_posts').update({ likes: updatedLikes }).eq('id', postId);
-        if (error) throw error;
+        const { data, error } = await sb.rpc('toggle_insta_like', {
+            p_post_id: postId,
+            p_username: currentUser,
+            p_force_like: Boolean(forceLike)
+        });
+        if (error) {
+            if (isMissingRpcError(error)) {
+                const { error: fbErr } = await sb.from('insta_posts').update({ likes: updatedLikes }).eq('id', postId);
+                if (fbErr) throw fbErr;
+            } else {
+                throw error;
+            }
+        } else if (Array.isArray(data)) {
+            postData.likes = data;
+            renderInstaFeedList();
+        }
     } catch (err) {
         console.error(err);
     }
@@ -2062,18 +2112,31 @@ window.addInstaComment = async function(postId) {
     if (!postData) return;
 
     inp.value = '';
-    const currentComments = Array.isArray(postData.comments) ? [...postData.comments] : [];
-    currentComments.push({
+    const newComment = {
         id: 'cmt_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
         author: currentUser,
         text: text
-    });
+    };
+    const currentComments = Array.isArray(postData.comments) ? [...postData.comments, newComment] : [newComment];
     postData.comments = currentComments;
     renderInstaFeedList();
 
     try {
-        const { error } = await sb.from('insta_posts').update({ comments: currentComments }).eq('id', postId);
-        if (error) throw error;
+        const { data, error } = await sb.rpc('add_insta_comment', {
+            p_post_id: postId,
+            p_comment: newComment
+        });
+        if (error) {
+            if (isMissingRpcError(error)) {
+                const { error: fbErr } = await sb.from('insta_posts').update({ comments: currentComments }).eq('id', postId);
+                if (fbErr) throw fbErr;
+            } else {
+                throw error;
+            }
+        } else if (Array.isArray(data)) {
+            postData.comments = data;
+            renderInstaFeedList();
+        }
     } catch (err) {
         console.error(err);
     }
@@ -2087,8 +2150,21 @@ window.deleteInstaComment = async function(postId, commentId) {
     postData.comments = updatedComments;
     renderInstaFeedList();
     try {
-        const { error } = await sb.from('insta_posts').update({ comments: updatedComments }).eq('id', postId);
-        if (error) throw error;
+        const { data, error } = await sb.rpc('delete_insta_comment', {
+            p_post_id: postId,
+            p_comment_id: commentId
+        });
+        if (error) {
+            if (isMissingRpcError(error)) {
+                const { error: fbErr } = await sb.from('insta_posts').update({ comments: updatedComments }).eq('id', postId);
+                if (fbErr) throw fbErr;
+            } else {
+                throw error;
+            }
+        } else if (Array.isArray(data)) {
+            postData.comments = data;
+            renderInstaFeedList();
+        }
     } catch (err) {
         console.error(err);
     }
@@ -2763,6 +2839,29 @@ function applyPartnerProfileUI(pData) {
 
     document.getElementById('partnerProfileBio').textContent = partnerProfileData.bio || "چیزیی بیو نذاشتمم";
     document.getElementById('partnerProfilePic').style.backgroundImage = partnerProfileData.pic;
+
+    // همگام‌سازی وضعیت زنده پارتنر در هدر دنیای مدیریت مهدی
+    const adminDot = document.getElementById('adminPartnerDot');
+    const adminStatus = document.getElementById('adminPartnerStatusLabel');
+    if (adminDot && adminStatus) {
+        if (pData.isTyping) {
+            adminDot.className = 'admin-live-dot online';
+            adminStatus.textContent = 'پارمیس در حال تایپ در چته...';
+        } else if (pData.inDrawGame && pData.isOnline) {
+            adminDot.className = 'admin-live-dot online';
+            adminStatus.textContent = 'پارمیس الان تو بازی نقاشیه 🎨';
+        } else if (pData.isOnline) {
+            adminDot.className = 'admin-live-dot online';
+            adminStatus.textContent = 'پارمیس الان آنلاینه ✨';
+        } else {
+            let lastStr = 'آفلاین';
+            if (pData.lastSeen) {
+                lastStr = 'آخرین بازدید ' + pData.lastSeen.getHours().toString().padStart(2, '0') + ':' + pData.lastSeen.getMinutes().toString().padStart(2, '0');
+            }
+            adminDot.className = 'admin-live-dot';
+            adminStatus.textContent = `پارمیس • ${lastStr}`;
+        }
+    }
 }
 
 function applyMyProfileUI(myData) {
@@ -2785,9 +2884,259 @@ function applyMyProfileUI(myData) {
     if (removeBtn) removeBtn.style.display = myProfileData.hasCustomPic ? 'inline-flex' : 'none';
 }
 
+// ==================== رندر تفاضلی (Diff) پیام‌ها + Event Delegation برای سرعت بالا در چت‌های طولانی ====================
+const chatDomMap = new Map(); // docId -> { wrapper, signature }
+const chatSepMap = new Map(); // dateKey -> { el, label }
+let chatEventsBound = false;
+
+function setupChatEventDelegation(chatMessages) {
+    if (!chatMessages || chatEventsBound) return;
+    chatEventsBound = true;
+
+    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+    let lastTapTime = 0;
+    let lastTapId = null;
+    let activeWrapper = null;
+    let activeMsgDiv = null;
+    let activeSwipeIcon = null;
+    let activeDocId = null;
+    let startX = 0;
+    let startY = 0;
+    let currentPullX = 0;
+    let isSwiping = false;
+    let longPressTimer = null;
+    let touchedInsideBubble = false;
+
+    function resetActiveSwipe(animate = true) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+        if (activeMsgDiv) {
+            activeMsgDiv.style.transition = animate ? 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)' : 'none';
+            activeMsgDiv.style.transform = 'translateX(0)';
+        }
+        if (activeSwipeIcon) {
+            activeSwipeIcon.style.opacity = '0';
+        }
+        isSwiping = false;
+        currentPullX = 0;
+        activeWrapper = null;
+        activeMsgDiv = null;
+        activeSwipeIcon = null;
+        activeDocId = null;
+        touchedInsideBubble = false;
+    }
+
+    chatMessages.addEventListener('click', (e) => {
+        const magicBtn = e.target.closest('.voice-magic-btn');
+        if (magicBtn) {
+            e.stopPropagation();
+            const wrapper = magicBtn.closest('.message-wrapper');
+            const docId = wrapper?.dataset.id;
+            if (!docId) return;
+            if (isSelectionMode) {
+                toggleMessageSelection(docId);
+                return;
+            }
+            const data = cachedMessages.get(docId);
+            if (data) window.playMessageVoiceEffect(data.sender, data.text, false);
+            return;
+        }
+
+        if (isSelectionMode) {
+            const wrapper = e.target.closest('.message-wrapper');
+            if (wrapper && wrapper.dataset.id) {
+                e.stopPropagation();
+                toggleMessageSelection(wrapper.dataset.id);
+            }
+        }
+    });
+
+    chatMessages.addEventListener('touchstart', (e) => {
+        if (isSelectionMode || !e.touches || e.touches.length !== 1) return;
+        const wrapper = e.target.closest('.message-wrapper');
+        if (!wrapper || !wrapper.dataset.id) return;
+        const docId = wrapper.dataset.id;
+        const data = cachedMessages.get(docId);
+        if (!data) return;
+
+        activeWrapper = wrapper;
+        activeDocId = docId;
+        activeMsgDiv = wrapper.querySelector('.message');
+        activeSwipeIcon = wrapper.querySelector('.swipe-reply-icon');
+        if (!activeMsgDiv) return;
+
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        currentPullX = 0;
+        isSwiping = true;
+        touchedInsideBubble = !!e.target.closest('.message');
+        activeMsgDiv.style.transition = 'none';
+
+        if (touchedInsideBubble) {
+            const isMe = data.sender === currentUser;
+            clearTimeout(longPressTimer);
+            longPressTimer = setTimeout(() => {
+                isSwiping = false;
+                if (navigator.vibrate) navigator.vibrate(40);
+                const latest = cachedMessages.get(docId);
+                if (latest) {
+                    showActions(docId, isMe, latest.sender, latest.text, latest.liked);
+                }
+            }, 600);
+        }
+    }, { passive: true });
+
+    chatMessages.addEventListener('touchmove', (e) => {
+        if (isSelectionMode || !activeMsgDiv || !e.touches || e.touches.length === 0) return;
+        const dx = e.touches[0].clientX - startX;
+        const dy = e.touches[0].clientY - startY;
+        if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
+            clearTimeout(longPressTimer);
+        }
+        if (!isSwiping) return;
+
+        if (Math.abs(dy) > Math.abs(dx) && Math.abs(currentPullX) < 10) {
+            isSwiping = false;
+            activeMsgDiv.style.transform = 'translateX(0)';
+            if (activeSwipeIcon) activeSwipeIcon.style.opacity = '0';
+            return;
+        }
+
+        let diffX = dx;
+        if (diffX > 0) diffX = 0;
+        if (diffX < -64) diffX = -64;
+        currentPullX = diffX;
+
+        if (diffX < -6) {
+            activeMsgDiv.style.transform = `translateX(${diffX}px)`;
+            const ratio = Math.min(1, Math.abs(diffX) / 46);
+            if (activeSwipeIcon) {
+                activeSwipeIcon.style.opacity = ratio;
+                activeSwipeIcon.style.transform = `translateY(-50%) scale(${0.6 + ratio * 0.4})`;
+            }
+        }
+    }, { passive: true });
+
+    chatMessages.addEventListener('touchend', (e) => {
+        clearTimeout(longPressTimer);
+        if (isSelectionMode || !activeDocId) {
+            resetActiveSwipe(true);
+            return;
+        }
+
+        const docId = activeDocId;
+        const msgDiv = activeMsgDiv;
+        const pullX = currentPullX;
+        const wasSwiping = isSwiping;
+        const inside = touchedInsideBubble;
+        const data = cachedMessages.get(docId);
+
+        if (inside && data && !e.target.closest('.voice-magic-btn')) {
+            const now = Date.now();
+            const tapLength = now - lastTapTime;
+            if (lastTapId === docId && tapLength < 320 && tapLength > 0 && Math.abs(pullX) < 10) {
+                toggleLike(docId, !!data.liked, msgDiv);
+                e.preventDefault();
+                lastTapTime = 0;
+                lastTapId = null;
+            } else {
+                lastTapTime = now;
+                lastTapId = docId;
+            }
+        }
+
+        resetActiveSwipe(true);
+
+        if (wasSwiping && pullX <= -44 && data) {
+            triggerReply(docId, data.sender, data.text);
+        }
+    });
+
+    chatMessages.addEventListener('touchcancel', () => {
+        resetActiveSwipe(true);
+    }, { passive: true });
+
+    if (!isMobile) {
+        chatMessages.addEventListener('dblclick', (e) => {
+            if (isSelectionMode || e.target.closest('.voice-magic-btn')) return;
+            const msgDiv = e.target.closest('.message');
+            const wrapper = msgDiv?.closest('.message-wrapper');
+            const docId = wrapper?.dataset.id;
+            const data = docId ? cachedMessages.get(docId) : null;
+            if (data) toggleLike(docId, !!data.liked, msgDiv);
+        });
+
+        chatMessages.addEventListener('contextmenu', (e) => {
+            const msgDiv = e.target.closest('.message');
+            if (!msgDiv || isSelectionMode) return;
+            const wrapper = msgDiv.closest('.message-wrapper');
+            const docId = wrapper?.dataset.id;
+            const data = docId ? cachedMessages.get(docId) : null;
+            if (!data) return;
+            e.preventDefault();
+            showActions(docId, data.sender === currentUser, data.sender, data.text, data.liked);
+        });
+    }
+}
+
+function buildMessageSignature(data, isMe, isSelected, timeString, isMagicMsg) {
+    const replySig = data.replyTo ? `${data.replyTo.sender || ''}|${data.replyTo.text || ''}` : '';
+    return `${isMe ? 1 : 0}|${data.text || ''}|${data.seen ? 1 : 0}|${data.liked ? 1 : 0}|${data.edited ? 1 : 0}|${isSelected ? 1 : 0}|${timeString}|${isMagicMsg ? 1 : 0}|${replySig}`;
+}
+
+function populateMessageWrapper(msgWrapper, data, isMe, isSelected, timeString, isMagicMsg) {
+    const docId = data.id;
+    msgWrapper.className = `message-wrapper ${isMe ? 'sent-wrapper' : 'received-wrapper'} ${isSelected ? 'selected' : ''}`;
+    msgWrapper.dataset.id = docId;
+
+    let replyBlock = '';
+    if (data.replyTo) {
+        replyBlock = `
+            <div class="replied-msg">
+                <div class="replied-sender">${escapeHtml(data.replyTo.sender)}</div>
+                <div class="replied-text">${escapeHtml(data.replyTo.text)}</div>
+            </div>
+        `;
+    }
+
+    let checkIcon = '';
+    if (isMe) {
+        checkIcon = data.seen
+            ? `<i class="fa-solid fa-check-double tick-icon seen"></i>`
+            : `<i class="fa-solid fa-check tick-icon"></i>`;
+    }
+
+    const editedTag = data.edited ? `<span class="edited-label">ویرایش شده</span>` : '';
+    const voiceReplayBtn = isMagicMsg
+        ? `<button class="voice-magic-btn" type="button" title="پخش صدای کلمه جادویی"><i class="fa-solid fa-volume-high"></i></button>`
+        : '';
+    const likeBadge = data.liked
+        ? `<div class="reaction-pill"><i class="fa-solid fa-heart"></i></div>`
+        : '';
+
+    msgWrapper.innerHTML = `
+        <div class="select-checkbox"><i class="fa-solid fa-check"></i></div>
+        <div class="message ${isMe ? 'sent' : 'received'} ${data.liked ? 'has-reaction' : ''} ${isMagicMsg ? 'magic-message' : ''}" id="msg-${docId}">
+            <div class="swipe-reply-icon"><i class="fa-solid fa-reply"></i></div>
+            ${replyBlock}
+            <div class="message-text">${escapeHtml(data.text)}</div>
+            <div class="message-meta">
+                ${voiceReplayBtn}
+                ${editedTag}
+                <span class="message-time">${timeString}</span>
+                ${checkIcon}
+            </div>
+            ${likeBadge}
+        </div>
+    `;
+}
+
 function renderChatMessages(newlyAddedId = null) {
     const chatMessages = document.getElementById('chatMessages');
     if (!chatMessages) return;
+
+    setupChatEventDelegation(chatMessages);
 
     const wasAtBottom = isInitialMessagesLoad || (chatMessages.scrollHeight - chatMessages.scrollTop - chatMessages.clientHeight < 150);
 
@@ -2795,13 +3144,13 @@ function renderChatMessages(newlyAddedId = null) {
         return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
     });
 
-    chatMessages.innerHTML = '';
     unreadDocsIds = [];
     const seenNowIds = [];
     let lastMsgText = "هنوز پیامی نفرستادیمم";
-    let lastRenderedDateKey = null;
 
     if (sorted.length === 0) {
+        chatDomMap.clear();
+        chatSepMap.clear();
         chatMessages.innerHTML = `
             <div class="empty-state">
                 <div class="empty-icon"><i class="fa-regular fa-comments"></i></div>
@@ -2816,11 +3165,20 @@ function renderChatMessages(newlyAddedId = null) {
         return;
     }
 
-    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    // حذف حالت خالی اولیه در صورت وجود
+    const emptyEl = chatMessages.querySelector('.empty-state');
+    if (emptyEl) emptyEl.remove();
 
-    sorted.forEach((data) => {
+    const activeIds = new Set();
+    const activeDateKeys = new Set();
+    const desiredNodes = [];
+    let lastRenderedDateKey = null;
+
+    for (let i = 0; i < sorted.length; i++) {
+        const data = sorted[i];
         const isMe = data.sender === currentUser;
         const docId = data.id;
+        activeIds.add(docId);
 
         lastMsgText = (isMe ? "شما: " : "") + data.text;
 
@@ -2835,189 +3193,71 @@ function renderChatMessages(newlyAddedId = null) {
 
         const msgDateObj = data.dateObj || new Date();
         const timeString = msgDateObj.getHours().toString().padStart(2, '0') + ":" + msgDateObj.getMinutes().toString().padStart(2, '0');
-
         const currentDateKey = getDateKey(msgDateObj);
+
         if (currentDateKey !== lastRenderedDateKey) {
             lastRenderedDateKey = currentDateKey;
-            const sepDiv = document.createElement('div');
-            sepDiv.className = 'date-separator';
-            sepDiv.innerHTML = `<span>${formatDateSeparatorLabel(msgDateObj)}</span>`;
-            chatMessages.appendChild(sepDiv);
+            activeDateKeys.add(currentDateKey);
+            const label = formatDateSeparatorLabel(msgDateObj);
+            let sepEntry = chatSepMap.get(currentDateKey);
+            if (!sepEntry) {
+                const sepDiv = document.createElement('div');
+                sepDiv.className = 'date-separator';
+                sepDiv.dataset.dateKey = currentDateKey;
+                sepDiv.innerHTML = `<span>${label}</span>`;
+                sepEntry = { el: sepDiv, label };
+                chatSepMap.set(currentDateKey, sepEntry);
+            } else if (sepEntry.label !== label) {
+                sepEntry.label = label;
+                sepEntry.el.innerHTML = `<span>${label}</span>`;
+            }
+            desiredNodes.push(sepEntry.el);
         }
 
-        const msgWrapper = document.createElement('div');
-        msgWrapper.className = `message-wrapper ${isMe ? 'sent-wrapper' : 'received-wrapper'} ${selectedMsgIds.has(docId) ? 'selected' : ''}`;
-        msgWrapper.dataset.id = docId;
-
-        if (newlyAddedId && docId === newlyAddedId) {
-            msgWrapper.style.animation = "msgAppear 0.28s cubic-bezier(0.16, 1, 0.3, 1) both";
-        }
-
-        let replyBlock = '';
-        if (data.replyTo) {
-            replyBlock = `
-                <div class="replied-msg">
-                    <div class="replied-sender">${escapeHtml(data.replyTo.sender)}</div>
-                    <div class="replied-text">${escapeHtml(data.replyTo.text)}</div>
-                </div>
-            `;
-        }
-
-        let checkIcon = '';
-        if (isMe) {
-            if (data.seen) checkIcon = `<i class="fa-solid fa-check-double tick-icon seen"></i>`;
-            else checkIcon = `<i class="fa-solid fa-check tick-icon"></i>`;
-        }
-
-        let editedTag = '';
-        if (data.edited) {
-            editedTag = `<span class="edited-label">ویرایش شده</span>`;
-        }
-
+        const isSelected = selectedMsgIds.has(docId);
         const isMagicMsg = detectMagicKey(data.text) !== null;
-        let voiceReplayBtn = '';
-        if (isMagicMsg) {
-            voiceReplayBtn = `<button class="voice-magic-btn" type="button" title="پخش صدای کلمه جادویی"><i class="fa-solid fa-volume-high"></i></button>`;
+        const sig = buildMessageSignature(data, isMe, isSelected, timeString, isMagicMsg);
+
+        let entry = chatDomMap.get(docId);
+        if (!entry) {
+            const msgWrapper = document.createElement('div');
+            populateMessageWrapper(msgWrapper, data, isMe, isSelected, timeString, isMagicMsg);
+            if (newlyAddedId && docId === newlyAddedId) {
+                msgWrapper.style.animation = "msgAppear 0.28s cubic-bezier(0.16, 1, 0.3, 1) both";
+            }
+            entry = { wrapper: msgWrapper, signature: sig };
+            chatDomMap.set(docId, entry);
+        } else if (entry.signature !== sig) {
+            populateMessageWrapper(entry.wrapper, data, isMe, isSelected, timeString, isMagicMsg);
+            entry.signature = sig;
         }
+        desiredNodes.push(entry.wrapper);
+    }
 
-        let likeBadge = '';
-        if (data.liked) {
-            likeBadge = `<div class="reaction-pill"><i class="fa-solid fa-heart"></i></div>`;
+    // پاکسازی نودهای حذف‌شده از DOM و کش
+    for (const [id, entry] of chatDomMap.entries()) {
+        if (!activeIds.has(id)) {
+            entry.wrapper.remove();
+            chatDomMap.delete(id);
         }
-
-        let swipeIconHtml = `<div class="swipe-reply-icon"><i class="fa-solid fa-reply"></i></div>`;
-        let selectCheckHtml = `<div class="select-checkbox"><i class="fa-solid fa-check"></i></div>`;
-
-        msgWrapper.innerHTML = `
-            ${selectCheckHtml}
-            <div class="message ${isMe ? 'sent' : 'received'} ${data.liked ? 'has-reaction' : ''} ${isMagicMsg ? 'magic-message' : ''}" id="msg-${docId}">
-                ${swipeIconHtml}
-                ${replyBlock}
-                <div class="message-text">${escapeHtml(data.text)}</div>
-                <div class="message-meta">
-                    ${voiceReplayBtn}
-                    ${editedTag}
-                    <span class="message-time">${timeString}</span>
-                    ${checkIcon}
-                </div>
-                ${likeBadge}
-            </div>
-        `;
-        chatMessages.appendChild(msgWrapper);
-
-        const msgDiv = msgWrapper.querySelector('.message');
-        const swipeIcon = msgWrapper.querySelector('.swipe-reply-icon');
-        const magicBtn = msgWrapper.querySelector('.voice-magic-btn');
-        if (magicBtn) {
-            magicBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                if (isSelectionMode) {
-                    toggleMessageSelection(docId);
-                    return;
-                }
-                window.playMessageVoiceEffect(data.sender, data.text, false);
-            });
+    }
+    for (const [dKey, sepEntry] of chatSepMap.entries()) {
+        if (!activeDateKeys.has(dKey)) {
+            sepEntry.el.remove();
+            chatSepMap.delete(dKey);
         }
+    }
 
-        msgWrapper.addEventListener('click', (e) => {
-            if (isSelectionMode) {
-                e.stopPropagation();
-                toggleMessageSelection(docId);
-            }
-        });
-
-        let lastTap = 0;
-        let startX = 0;
-        let startY = 0;
-        let currentPullX = 0;
-        let isSwiping = false;
-        let longPressTimer = null;
-        let touchedInsideBubble = false;
-
-        msgWrapper.addEventListener('touchstart', (e) => {
-            if (isSelectionMode) return;
-            startX = e.touches[0].clientX;
-            startY = e.touches[0].clientY;
-            currentPullX = 0;
-            isSwiping = true;
-            touchedInsideBubble = !!e.target.closest('.message');
-            msgDiv.style.transition = 'none';
-
-            if (touchedInsideBubble) {
-                longPressTimer = setTimeout(() => {
-                    isSwiping = false;
-                    if (navigator.vibrate) navigator.vibrate(40);
-                    showActions(docId, isMe, data.sender, data.text, data.liked);
-                }, 600);
-            }
-        }, { passive: true });
-
-        msgWrapper.addEventListener('touchmove', (e) => {
-            if (isSelectionMode) return;
-            const dx = e.touches[0].clientX - startX;
-            const dy = e.touches[0].clientY - startY;
-            if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
-                clearTimeout(longPressTimer);
-            }
-            if (!isSwiping) return;
-
-            if (Math.abs(dy) > Math.abs(dx) && Math.abs(currentPullX) < 10) {
-                isSwiping = false;
-                msgDiv.style.transform = 'translateX(0)';
-                swipeIcon.style.opacity = '0';
-                return;
-            }
-
-            let diffX = dx;
-            if (diffX > 0) diffX = 0;
-            if (diffX < -64) diffX = -64;
-            currentPullX = diffX;
-
-            if (diffX < -6) {
-                msgDiv.style.transform = `translateX(${diffX}px)`;
-                const ratio = Math.min(1, Math.abs(diffX) / 46);
-                swipeIcon.style.opacity = ratio;
-                swipeIcon.style.transform = `translateY(-50%) scale(${0.6 + ratio * 0.4})`;
-            }
-        }, { passive: true });
-
-        msgWrapper.addEventListener('touchend', (e) => {
-            clearTimeout(longPressTimer);
-            if (isSelectionMode) return;
-
-            if (touchedInsideBubble) {
-                const currentTime = new Date().getTime();
-                const tapLength = currentTime - lastTap;
-                if (tapLength < 320 && tapLength > 0 && Math.abs(currentPullX) < 10) {
-                    toggleLike(docId, !!data.liked, msgDiv);
-                    e.preventDefault();
-                }
-                lastTap = currentTime;
-            }
-
-            if (!isSwiping) return;
-            isSwiping = false;
-
-            msgDiv.style.transition = 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)';
-            msgDiv.style.transform = 'translateX(0)';
-            swipeIcon.style.opacity = '0';
-
-            if (currentPullX <= -44) {
-                triggerReply(docId, data.sender, data.text);
-            }
-            currentPullX = 0;
-        });
-
-        if (!isMobile) {
-            msgDiv.addEventListener('dblclick', () => {
-                if (!isSelectionMode) toggleLike(docId, !!data.liked, msgDiv);
-            });
-            msgDiv.addEventListener('contextmenu', (e) => {
-                e.preventDefault();
-                if (!isSelectionMode) showActions(docId, isMe, data.sender, data.text, data.liked);
-            });
+    // هماهنگ‌سازی کم‌هزینه ترتیب نودها بدون بازسازی کل DOM
+    let cursor = chatMessages.firstElementChild;
+    for (let i = 0; i < desiredNodes.length; i++) {
+        const node = desiredNodes[i];
+        if (cursor === node) {
+            cursor = cursor.nextElementSibling;
+        } else {
+            chatMessages.insertBefore(node, cursor);
         }
-    });
+    }
 
     if (seenNowIds.length > 0) {
         sb.from('messages').update({ seen: true }).in('id', seenNowIds).then(() => {}).catch(() => {});
@@ -3202,6 +3442,9 @@ async function refreshAllDataSilently() {
         examRows.forEach(r => cachedStudyExams.set(r.id, mapStudyExamRow(r)));
         renderStudyExamsList();
 
+        // بارگذاری تنظیمات زنده (تم‌ها، یادداشت روزانه، سورپرایز و کارت‌ها)
+        loadAppSettingsFromDb();
+
         // بارگذاری تنبل آرشیو پیام‌های قدیمی‌تر و ویس‌های جادویی در پس‌زمینه
         loadFullMessagesArchiveInBackground();
         loadUserSoundsInBackground(partnerName);
@@ -3326,6 +3569,13 @@ function setupSupabaseRealtime(partnerName) {
             }
             renderStudyExamsList();
         })
+        // ۸. تنظیمات زنده برنامه (تم‌ها، یادداشت روزانه، سورپرایز و کنترل کارت‌ها از پنل مهدی)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, (payload) => {
+            const row = payload.new;
+            if (row && row.id === 'global' && row.config) {
+                applyAppSettings(row.config, { isInitial: false });
+            }
+        })
         .subscribe((status) => {
             isRealtimeConnected = (status === 'SUBSCRIBED');
             if (isRealtimeConnected) {
@@ -3373,13 +3623,1737 @@ function startRelationshipTimer() {
     window.__relTimerInterval = setInterval(updateRelationshipTimer, 1000);
 }
 
+
+// ==================== ۶. موتور ۵ تم زنده + یادداشت/سورپرایز + دنیای مدیریت مهدی (نسخه ۲۳ — فاز ۲) ====================
+const THEME_META_COLORS = {
+    classic: '#4f46e5',
+    obsidian_gold: '#09090d',
+    soft_rose: '#e11d48',
+    deep_night: '#0b1120',
+    anniversary_gala: '#120e1a'
+};
+
+const DEFAULT_APP_SETTINGS = {
+    theme: 'classic',
+    ambientEnabled: false,
+    greetingSubtitle: 'خوش اومدیی تاج سرمم',
+    sectionLabel: 'بخش‌ های اپلیکیشن',
+    showTimer: true,
+    dailyNote: {
+        enabled: false,
+        icon: '✨',
+        title: 'یادداشت امروز',
+        text: ''
+    },
+    announcement: {
+        enabled: false,
+        text: ''
+    },
+    visibleCards: {
+        chat: true,
+        insta: true,
+        memories: true,
+        todo: true,
+        study: true,
+        world: true,
+        draw: true
+    },
+    surprise: null,
+    anniversary: {
+        mode: 'off', // 'off' | 'countdown' | 'live'
+        metDateIso: '2025-12-28T00:00:00+03:30', // ۷ دی ۱۴۰۴
+        metDateLabel: '۷ دی ۱۴۰۴',
+        unlockAtIso: '2026-12-28T00:00:00+03:30', // ۷ دی ۱۴۰۵
+        teaserBadge: '✨ سالگرد آشنایی • ۷ دی',
+        countdownTitle: 'یه اتفاق قشنگ تو راهه...',
+        countdownSubtitle: 'تا باز شدن سورپرایز سالگرد آشناییمون یه کم صبر کن',
+        liveTitle: 'یک سال از آشناییمون گذشت! ✨',
+        liveSubtitle: 'یه سورپرایز اختصاصی برای ۷ دی برات آماده کردم',
+        ctaText: 'باز کردن سورپرایز سالگرد',
+        stage1: {
+            eyebrow: '۷ دی ۱۴۰۴ — ۷ دی ۱۴۰۵',
+            title: 'یک سال از روزی که دنیام قشنگ‌تر شد...',
+            subtitle: 'انگشتت رو ۲ ثانیه روی مهر طلایی نگه دار تا سورپرایز باز شه',
+            holdText: 'نگه دار...'
+        },
+        stage2: {
+            enabled: true,
+            title: 'یه نگاه به سال اول آشناییمون',
+            subtitle: 'آمار واقعی تمام لحظه‌هایی که با هم ساختیم',
+            footerNote: 'اینا فقط عددن؛ بهترین اتفاق امسالم، خودِ تو بودی ✨'
+        },
+        stage3: {
+            enabled: true,
+            title: 'چند تا حرف کوچولو برای تو',
+            subtitle: 'روی هر کارت بزن تا برگرده و نوشته‌اش رو بخونی',
+            cards: [
+                { id: 'fc_1', icon: '🌙', front: 'اولین چیزی که ازت یادمه', back: 'از همون ۷ دی ۱۴۰۴ یه حس عجیب و قشنگ تو دلم افتاد که هنوز هر روز قوی‌تر میشه.' },
+                { id: 'fc_2', icon: '✨', front: 'قشنگ‌ترین اتفاق امسالم', back: 'تک‌تک حرف زدن‌هامون، خندیدن‌هامون و بودن تو کنارم، بهترین بخش کل این سال بود.' },
+                { id: 'fc_3', icon: '💫', front: 'چیزی که شاید ندونی', back: 'هر بار که اسمت رو صفحه گوشیم میاد، ناخودآگاه لبخند می‌زنم و کل خستگیم می‌ره.' },
+                { id: 'fc_4', icon: '👑', front: 'قول من برای سال دوم', back: 'قول میدم سال دوممون پر از خاطره‌های قشنگ‌تر، آرامش بیشتر و خنده‌های از ته دل باشه.' }
+            ]
+        },
+        stage4: {
+            enabled: true,
+            title: 'نامه سالگرد آشناییمون',
+            body: 'سلام قشنگ‌ترین اتفاق زندگیم...\n\nباورم نمیشه یک سال کامل از ۷ دی ۱۴۰۴ گذشت؛ روزی که همه چیز از یه آشنایی ساده شروع شد و تبدیل شد به قشنگ‌ترین بخش روزهام.\n\nممنونم که هستی، که می‌خندی، که با بودنت دنیا رو برام جای بهتری کردی. امیدوارم سال‌های سال کنار هم باشیم و هر سال همین روز رو قشنگ‌تر از قبل جشن بگیریم.',
+            signature: 'تا همیشه، مهدی',
+            skipBtnText: 'نمایش کامل متن'
+        },
+        stage5: {
+            enabled: true,
+            title: 'این ویدیو رو فقط برای تو ساختم',
+            subtitle: 'صداش رو زیاد کن و تا آخرش ببین ✨',
+            videoUrl: '',
+            allowDownload: true
+        },
+        stage6: {
+            enabled: true,
+            title: 'یه یادگاری برای سال دوممون',
+            subtitle: 'یه جمله یا آرزو برای سال جدید آشناییمون بنویس تا برای همیشه بمونه',
+            placeholder: 'حست یا آرزوت برای سال دوممون رو اینجا بنویس قشنگم...',
+            submitBtnText: 'ثبت یادگاری سال دوم',
+            thankYouTitle: 'یادگاریت برای همیشه ثبت شد ✨',
+            closingNote: 'سالگرد اول آشناییمون مبارک قشنگم... مرسی که تو دنیامی 💙',
+            saveToMemories: true
+        }
+    },
+    anniversaryTracker: {
+        openedAt: null,
+        maxStage: 0,
+        watchedVideo: false,
+        flippedCount: 0,
+        wishText: '',
+        wishAt: null
+    }
+};
+
+let appSettings = mergeDefaultAppSettings(readCachedAppSettings());
+let adminSelectedNoteIcon = '✨';
+let adminSelectedSurpriseEffect = 'stars';
+let adminToastTimer = null;
+let cachedDrawStats = null;
+
+function readCachedAppSettings() {
+    try {
+        const raw = localStorage.getItem('parmis_app_settings_cache');
+        if (!raw) return null;
+        return JSON.parse(raw);
+    } catch (e) {
+        return null;
+    }
+}
+
+function mergeDefaultAppSettings(raw) {
+    const src = (raw && typeof raw === 'object') ? raw : {};
+    return {
+        theme: THEME_META_COLORS[src.theme] ? src.theme : DEFAULT_APP_SETTINGS.theme,
+        ambientEnabled: Boolean(src.ambientEnabled),
+        greetingSubtitle: (typeof src.greetingSubtitle === 'string' && src.greetingSubtitle.trim())
+            ? src.greetingSubtitle.trim()
+            : DEFAULT_APP_SETTINGS.greetingSubtitle,
+        sectionLabel: (typeof src.sectionLabel === 'string' && src.sectionLabel.trim())
+            ? src.sectionLabel.trim()
+            : DEFAULT_APP_SETTINGS.sectionLabel,
+        showTimer: src.showTimer !== undefined ? Boolean(src.showTimer) : true,
+        dailyNote: {
+            enabled: Boolean(src.dailyNote?.enabled),
+            icon: src.dailyNote?.icon || '✨',
+            title: src.dailyNote?.title || 'یادداشت امروز',
+            text: src.dailyNote?.text || ''
+        },
+        announcement: {
+            enabled: Boolean(src.announcement?.enabled),
+            text: src.announcement?.text || ''
+        },
+        visibleCards: {
+            chat: src.visibleCards?.chat !== false,
+            insta: src.visibleCards?.insta !== false,
+            memories: src.visibleCards?.memories !== false,
+            todo: src.visibleCards?.todo !== false,
+            study: src.visibleCards?.study !== false,
+            world: src.visibleCards?.world !== false,
+            draw: src.visibleCards?.draw !== false
+        },
+        surprise: (src.surprise && typeof src.surprise === 'object') ? src.surprise : null,
+        anniversary: mergeDefaultAnniversary(src.anniversary),
+        anniversaryTracker: {
+            openedAt: src.anniversaryTracker?.openedAt || null,
+            maxStage: Number(src.anniversaryTracker?.maxStage || 0),
+            watchedVideo: Boolean(src.anniversaryTracker?.watchedVideo),
+            flippedCount: Number(src.anniversaryTracker?.flippedCount || 0),
+            wishText: src.anniversaryTracker?.wishText || '',
+            wishAt: src.anniversaryTracker?.wishAt || null
+        }
+    };
+}
+
+function mergeDefaultAnniversary(raw) {
+    const def = DEFAULT_APP_SETTINGS.anniversary;
+    const a = (raw && typeof raw === 'object') ? raw : {};
+    const validModes = ['off', 'countdown', 'live'];
+    const rawCards = Array.isArray(a.stage3?.cards)
+        ? a.stage3.cards.map((c, i) => ({
+            id: c?.id || ('fc_' + (i + 1)),
+            icon: c?.icon || '✨',
+            front: c?.front ?? '',
+            back: c?.back ?? ''
+        }))
+        : def.stage3.cards.map(c => ({ ...c }));
+
+    return {
+        mode: validModes.includes(a.mode) ? a.mode : def.mode,
+        metDateIso: a.metDateIso || def.metDateIso,
+        metDateLabel: a.metDateLabel || def.metDateLabel,
+        unlockAtIso: a.unlockAtIso || def.unlockAtIso,
+        teaserBadge: a.teaserBadge ?? def.teaserBadge,
+        countdownTitle: a.countdownTitle ?? def.countdownTitle,
+        countdownSubtitle: a.countdownSubtitle ?? def.countdownSubtitle,
+        liveTitle: a.liveTitle ?? def.liveTitle,
+        liveSubtitle: a.liveSubtitle ?? def.liveSubtitle,
+        ctaText: a.ctaText ?? def.ctaText,
+        stage1: {
+            eyebrow: a.stage1?.eyebrow ?? def.stage1.eyebrow,
+            title: a.stage1?.title ?? def.stage1.title,
+            subtitle: a.stage1?.subtitle ?? def.stage1.subtitle,
+            holdText: a.stage1?.holdText ?? def.stage1.holdText
+        },
+        stage2: {
+            enabled: a.stage2?.enabled !== false,
+            title: a.stage2?.title ?? def.stage2.title,
+            subtitle: a.stage2?.subtitle ?? def.stage2.subtitle,
+            footerNote: a.stage2?.footerNote ?? def.stage2.footerNote
+        },
+        stage3: {
+            enabled: a.stage3?.enabled !== false,
+            title: a.stage3?.title ?? def.stage3.title,
+            subtitle: a.stage3?.subtitle ?? def.stage3.subtitle,
+            cards: rawCards
+        },
+        stage4: {
+            enabled: a.stage4?.enabled !== false,
+            title: a.stage4?.title ?? def.stage4.title,
+            body: a.stage4?.body ?? def.stage4.body,
+            signature: a.stage4?.signature ?? def.stage4.signature,
+            skipBtnText: a.stage4?.skipBtnText ?? def.stage4.skipBtnText
+        },
+        stage5: {
+            enabled: a.stage5?.enabled !== false,
+            title: a.stage5?.title ?? def.stage5.title,
+            subtitle: a.stage5?.subtitle ?? def.stage5.subtitle,
+            videoUrl: a.stage5?.videoUrl ?? def.stage5.videoUrl,
+            allowDownload: a.stage5?.allowDownload !== false
+        },
+        stage6: {
+            enabled: a.stage6?.enabled !== false,
+            title: a.stage6?.title ?? def.stage6.title,
+            subtitle: a.stage6?.subtitle ?? def.stage6.subtitle,
+            placeholder: a.stage6?.placeholder ?? def.stage6.placeholder,
+            submitBtnText: a.stage6?.submitBtnText ?? def.stage6.submitBtnText,
+            thankYouTitle: a.stage6?.thankYouTitle ?? def.stage6.thankYouTitle,
+            closingNote: a.stage6?.closingNote ?? def.stage6.closingNote,
+            saveToMemories: a.stage6?.saveToMemories !== false
+        }
+    };
+}
+
+function renderAmbientSparkles(shouldShow) {
+    const layer = document.getElementById('themeAmbientLayer');
+    if (!layer) return;
+    if (!shouldShow) {
+        layer.classList.remove('active');
+        layer.innerHTML = '';
+        return;
+    }
+    if (layer.children.length === 0) {
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < 24; i++) {
+            const dot = document.createElement('span');
+            dot.className = 'ambient-sparkle';
+            const size = 2.5 + Math.random() * 4;
+            dot.style.width = `${size}px`;
+            dot.style.height = `${size}px`;
+            dot.style.left = `${Math.random() * 100}%`;
+            dot.style.top = `${Math.random() * 100}%`;
+            dot.style.setProperty('--dur', `${3.5 + Math.random() * 4.5}s`);
+            dot.style.setProperty('--delay', `${Math.random() * 3.5}s`);
+            frag.appendChild(dot);
+        }
+        layer.appendChild(frag);
+    }
+    layer.classList.add('active');
+}
+
+function applyAppSettings(rawCfg, { isInitial = false } = {}) {
+    appSettings = mergeDefaultAppSettings(rawCfg);
+
+    // ۱. اعمال تم زنده روی کل برنامه و نوار مرورگر
+    document.documentElement.setAttribute('data-theme', appSettings.theme);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme && THEME_META_COLORS[appSettings.theme]) {
+        metaTheme.setAttribute('content', THEME_META_COLORS[appSettings.theme]);
+    }
+    try {
+        localStorage.setItem('parmis_active_theme', appSettings.theme);
+        localStorage.setItem('parmis_app_settings_cache', JSON.stringify(appSettings));
+    } catch (e) {}
+
+    // ۲. درخشش و ستاره‌های پس‌زمینه
+    renderAmbientSparkles(appSettings.ambientEnabled || appSettings.theme === 'anniversary_gala');
+
+    // ۳. متن‌های سفارشی صفحه هوم
+    const subEl = document.getElementById('homeGreetingSubtitle');
+    if (subEl) subEl.textContent = appSettings.greetingSubtitle;
+    const secLabelEl = document.getElementById('homeSectionLabel');
+    if (secLabelEl) secLabelEl.textContent = appSettings.sectionLabel;
+
+    // ۴. بنر اطلاع‌رسانی بالای هوم
+    const annEl = document.getElementById('homeAnnouncementBanner');
+    const annTxt = document.getElementById('homeAnnouncementText');
+    if (annEl && annTxt) {
+        if (appSettings.announcement.enabled && appSettings.announcement.text.trim()) {
+            annTxt.textContent = appSettings.announcement.text.trim();
+            annEl.style.display = 'flex';
+        } else {
+            annEl.style.display = 'none';
+        }
+    }
+
+    // ۵. کارت یادداشت روزانه پین‌شده
+    const noteEl = document.getElementById('homeDailyNoteCard');
+    const noteIconEl = document.getElementById('homeDailyNoteIcon');
+    const noteTitleEl = document.getElementById('homeDailyNoteTitle');
+    const noteTextEl = document.getElementById('homeDailyNoteText');
+    if (noteEl) {
+        if (appSettings.dailyNote.enabled && appSettings.dailyNote.text.trim()) {
+            if (noteIconEl) noteIconEl.textContent = appSettings.dailyNote.icon || '✨';
+            if (noteTitleEl) noteTitleEl.textContent = appSettings.dailyNote.title || 'یادداشت امروز';
+            if (noteTextEl) noteTextEl.textContent = appSettings.dailyNote.text.trim();
+            noteEl.style.display = 'flex';
+        } else {
+            noteEl.style.display = 'none';
+        }
+    }
+
+    // ۶. نمایش یا مخفی‌سازی شمارنده و تک‌تک کارت‌های صفحه هوم
+    const timerEl = document.getElementById('relationshipTimerWidget');
+    if (timerEl) {
+        timerEl.style.display = appSettings.showTimer ? '' : 'none';
+    }
+    document.querySelectorAll('.bento-grid .square-card[data-card]').forEach(cardEl => {
+        const key = cardEl.dataset.card;
+        const isVisible = appSettings.visibleCards[key] !== false;
+        cardEl.style.display = isVisible ? '' : 'none';
+    });
+
+    // ۷. بررسی سورپرایز لحظه‌ای جدید (فقط یک‌بار برای هر شناسه سورپرایز نمایش داده شود)
+    if (appSettings.surprise && appSettings.surprise.id && appSettings.surprise.message) {
+        const seenId = localStorage.getItem('parmis_seen_surprise_id');
+        const isMine = appSettings.surprise.sender === currentUser;
+        if (seenId !== appSettings.surprise.id && !isMine) {
+            localStorage.setItem('parmis_seen_surprise_id', appSettings.surprise.id);
+            showLiveSurpriseModal(appSettings.surprise);
+        }
+    }
+
+    // ۸. رندر کارت موقت سالگرد آشنایی روی صفحه هوم
+    renderHomeAnniversaryCard();
+
+    // ۹. همگام‌سازی کنترل‌های دنیای مدیریت در صورت باز بودن
+    if (document.getElementById('mahdiAdminWorld')?.classList.contains('active')) {
+        syncAdminWorldControls();
+        syncAdminAnniversaryControls();
+    }
+}
+
+async function loadAppSettingsFromDb() {
+    try {
+        await getDb();
+        const { data, error } = await sb
+            .from('app_settings')
+            .select('config')
+            .eq('id', 'global')
+            .maybeSingle();
+        if (error) return;
+        if (data && data.config) {
+            applyAppSettings(data.config, { isInitial: false });
+        }
+    } catch (err) {
+        console.warn('app_settings load skipped:', err);
+    }
+}
+
+async function saveAppSettingsPatch(patchObj, toastMessage = 'تغییرات با موفقیت اعمال شد ✨') {
+    if (currentUser !== 'مهدی') return false;
+    try {
+        await getDb();
+        // اعمال فوری محلی قبل از پاسخ سرور
+        const nextLocal = mergeDefaultAppSettings({ ...appSettings, ...patchObj });
+        applyAppSettings(nextLocal, { isInitial: false });
+
+        const { data, error } = await sb.rpc('merge_app_settings', {
+            p_id: 'global',
+            p_patch: patchObj
+        });
+        if (error) {
+            if (isMissingRpcError(error)) {
+                const { error: upErr } = await sb
+                    .from('app_settings')
+                    .upsert({
+                        id: 'global',
+                        config: nextLocal,
+                        updated_at: new Date().toISOString()
+                    }, { onConflict: 'id' });
+                if (upErr) throw upErr;
+            } else {
+                throw error;
+            }
+        } else if (data && typeof data === 'object') {
+            applyAppSettings(data, { isInitial: false });
+        }
+
+        if (toastMessage) showAdminToast(toastMessage);
+        if (navigator.vibrate) navigator.vibrate(20);
+        return true;
+    } catch (err) {
+        console.error('saveAppSettingsPatch error:', err);
+        showAdminToast('خطا در ذخیره! مطمئن شو فایل SQL فاز ۲ اجرا شده.');
+        return false;
+    }
+}
+
+// ==================== نمایشگر سینمایی سورپرایز لحظه‌ای ====================
+function showLiveSurpriseModal(surpriseObj) {
+    const modal = document.getElementById('liveSurpriseModal');
+    const layer = document.getElementById('surpriseParticlesLayer');
+    const badgeEl = document.getElementById('liveSurpriseBadge');
+    const titleEl = document.getElementById('liveSurpriseTitle');
+    const msgEl = document.getElementById('liveSurpriseMessage');
+    if (!modal || !titleEl || !msgEl) return;
+
+    const effectMap = {
+        stars: { badge: '✨', particles: ['✨', '⭐', '🌟', '✦'] },
+        hearts: { badge: '💙', particles: ['💙', '🤍', '🩵', '🫂', '✨'] },
+        confetti: { badge: '🎉', particles: ['🎉', '🎊', '✨', '🌟', '💫'] },
+        petals: { badge: '🌸', particles: ['🌸', '🌷', '🌺', '✨', '💮'] }
+    };
+    const chosen = effectMap[surpriseObj.effect] || effectMap.stars;
+
+    if (badgeEl) badgeEl.textContent = chosen.badge;
+    titleEl.textContent = surpriseObj.title || 'یه سورپرایز برات دارم!';
+    msgEl.textContent = surpriseObj.message || '';
+
+    if (layer) {
+        layer.innerHTML = '';
+        for (let i = 0; i < 34; i++) {
+            const p = document.createElement('span');
+            p.className = 'surprise-drop-particle';
+            p.textContent = chosen.particles[Math.floor(Math.random() * chosen.particles.length)];
+            p.style.left = `${Math.random() * 96}%`;
+            p.style.fontSize = `${16 + Math.random() * 16}px`;
+            p.style.setProperty('--fall-dur', `${2.4 + Math.random() * 2.4}s`);
+            p.style.setProperty('--fall-delay', `${Math.random() * 1.6}s`);
+            p.style.setProperty('--fall-drift', `${(Math.random() - 0.5) * 90}px`);
+            layer.appendChild(p);
+        }
+    }
+
+    modal.classList.add('active');
+    if (navigator.vibrate) navigator.vibrate([30, 50, 40]);
+}
+
+window.closeLiveSurpriseModal = function() {
+    const modal = document.getElementById('liveSurpriseModal');
+    const layer = document.getElementById('surpriseParticlesLayer');
+    if (modal) modal.classList.remove('active');
+    if (layer) layer.innerHTML = '';
+};
+
+// ==================== کنترلر دنیای اختصاصی مدیریت مهدی ====================
+function showAdminToast(message) {
+    const bar = document.getElementById('adminToastBar');
+    if (!bar) return;
+    bar.textContent = message;
+    bar.classList.add('show');
+    clearTimeout(adminToastTimer);
+    adminToastTimer = setTimeout(() => bar.classList.remove('show'), 2500);
+}
+
+function syncAdminWorldControls() {
+    // ۱. تم فعال
+    document.querySelectorAll('#adminThemesGrid .theme-choice-card').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.themeId === appSettings.theme);
+    });
+
+    const ambToggle = document.getElementById('adminAmbientToggle');
+    if (ambToggle) ambToggle.checked = Boolean(appSettings.ambientEnabled);
+
+    const gSubInp = document.getElementById('adminGreetingSubInp');
+    if (gSubInp && document.activeElement !== gSubInp) gSubInp.value = appSettings.greetingSubtitle || '';
+
+    const secInp = document.getElementById('adminSectionLabelInp');
+    if (secInp && document.activeElement !== secInp) secInp.value = appSettings.sectionLabel || '';
+
+    // ۲. یادداشت روزانه
+    const dnToggle = document.getElementById('adminDailyNoteToggle');
+    if (dnToggle) dnToggle.checked = Boolean(appSettings.dailyNote.enabled);
+
+    adminSelectedNoteIcon = appSettings.dailyNote.icon || '✨';
+    document.querySelectorAll('#adminDailyNoteIcons .admin-ic-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.icon === adminSelectedNoteIcon);
+    });
+
+    const dnTitle = document.getElementById('adminDailyNoteTitleInp');
+    if (dnTitle && document.activeElement !== dnTitle) dnTitle.value = appSettings.dailyNote.title || '';
+
+    const dnText = document.getElementById('adminDailyNoteTextInp');
+    if (dnText && document.activeElement !== dnText) dnText.value = appSettings.dailyNote.text || '';
+
+    // ۳. سوییچ کارت‌ها و شمارنده
+    const timerToggle = document.getElementById('adminCardToggle-timer');
+    if (timerToggle) timerToggle.checked = Boolean(appSettings.showTimer);
+
+    ['chat', 'insta', 'memories', 'todo', 'study', 'world', 'draw'].forEach(key => {
+        const el = document.getElementById(`adminCardToggle-${key}`);
+        if (el) el.checked = appSettings.visibleCards[key] !== false;
+    });
+
+    const annToggle = document.getElementById('adminAnnounceToggle');
+    if (annToggle) annToggle.checked = Boolean(appSettings.announcement.enabled);
+
+    const annInp = document.getElementById('adminAnnounceTextInp');
+    if (annInp && document.activeElement !== annInp) annInp.value = appSettings.announcement.text || '';
+}
+
+async function refreshAdminLiveStats() {
+    let mahdiMsgs = 0;
+    let parmisMsgs = 0;
+    cachedMessages.forEach(m => {
+        if (m.sender === 'مهدی') mahdiMsgs++;
+        else if (m.sender === 'پارمیس') parmisMsgs++;
+    });
+    const totalMsgs = cachedMessages.size;
+    const totalMsgsEl = document.getElementById('adminStatTotalMsgs');
+    const msgsSplitEl = document.getElementById('adminStatMsgsSplit');
+    if (totalMsgsEl) totalMsgsEl.textContent = String(totalMsgs);
+    if (msgsSplitEl) msgsSplitEl.textContent = `مهدی: ${mahdiMsgs} • پارمیس: ${parmisMsgs}`;
+
+    let totalLikes = 0;
+    cachedInstaPosts.forEach(p => {
+        if (Array.isArray(p.likes)) totalLikes += p.likes.length;
+    });
+    const instaEl = document.getElementById('adminStatInsta');
+    const instaLikesEl = document.getElementById('adminStatInstaLikes');
+    if (instaEl) instaEl.textContent = String(cachedInstaPosts.size);
+    if (instaLikesEl) instaLikesEl.textContent = `کل لایک‌ها: ${totalLikes}`;
+
+    const memEl = document.getElementById('adminStatMemories');
+    if (memEl) memEl.textContent = String(cachedMemories.size);
+
+    let todoTotal = 0;
+    let todoDone = 0;
+    cachedTodoCategories.forEach(c => {
+        const items = Array.isArray(c.items) ? c.items : [];
+        todoTotal += items.length;
+        todoDone += items.filter(i => i.done).length;
+    });
+    const todoEl = document.getElementById('adminStatTodos');
+    const todoCatsEl = document.getElementById('adminStatTodosCats');
+    if (todoEl) todoEl.textContent = `${todoDone}/${todoTotal}`;
+    if (todoCatsEl) todoCatsEl.textContent = `${cachedTodoCategories.size} سرفصل`;
+
+    const taskTotal = cachedStudyTasks.size;
+    let taskDone = 0;
+    cachedStudyTasks.forEach(t => { if (t.done) taskDone++; });
+    const studyPct = taskTotal > 0 ? Math.round((taskDone / taskTotal) * 100) : 0;
+    let upcomingExams = 0;
+    cachedStudyExams.forEach(e => { if (!e.done) upcomingExams++; });
+    const studyEl = document.getElementById('adminStatStudy');
+    const examsEl = document.getElementById('adminStatExams');
+    if (studyEl) studyEl.textContent = `${studyPct}%`;
+    if (examsEl) examsEl.textContent = `${upcomingExams} امتحان پیش رو`;
+
+    try {
+        await getDb();
+        const { data } = await sb.from('game_stats').select('*').eq('id', 'drawGame').maybeSingle();
+        if (data) cachedDrawStats = data;
+    } catch (e) {}
+
+    const drawEl = document.getElementById('adminStatDraw');
+    const drawTotEl = document.getElementById('adminStatDrawTotal');
+    if (drawEl && cachedDrawStats) {
+        drawEl.textContent = `${cachedDrawStats.wins_mahdi || 0} : ${cachedDrawStats.wins_parmis || 0}`;
+        if (drawTotEl) drawTotEl.textContent = `مهدی : پارمیس (${cachedDrawStats.total_matches || 0} بازی)`;
+    } else if (drawEl) {
+        drawEl.textContent = '0 : 0';
+    }
+}
+
+window.openMahdiAdminWorld = function() {
+    if (currentUser !== 'مهدی') return;
+    document.querySelectorAll('.dropdown-content').forEach(m => m.classList.remove('show'));
+    const world = document.getElementById('mahdiAdminWorld');
+    if (!world) return;
+    syncAdminWorldControls();
+    syncAdminAnniversaryControls(true);
+    world.classList.add('active');
+    world.setAttribute('aria-hidden', 'false');
+    refreshAdminLiveStats();
+    if (navigator.vibrate) navigator.vibrate(25);
+};
+
+window.closeMahdiAdminWorld = function() {
+    const world = document.getElementById('mahdiAdminWorld');
+    if (!world) return;
+    world.classList.remove('active');
+    world.setAttribute('aria-hidden', 'true');
+};
+
+window.switchAdminTab = function(tabName) {
+    document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.admin-pane').forEach(p => p.classList.remove('active'));
+    document.getElementById(`adminTabBtn-${tabName}`)?.classList.add('active');
+    document.getElementById(`adminPane-${tabName}`)?.classList.add('active');
+    if (tabName === 'stats') {
+        refreshAdminLiveStats();
+    } else if (tabName === 'anniversary') {
+        syncAdminAnniversaryControls(false);
+    }
+};
+
+window.adminSelectTheme = async function(themeId) {
+    if (currentUser !== 'مهدی' || !THEME_META_COLORS[themeId]) return;
+    const labels = {
+        classic: 'کلاسیک روشن',
+        obsidian_gold: 'ماه و طلایی',
+        soft_rose: 'رزِ نرم',
+        deep_night: 'شبِ آرام',
+        anniversary_gala: 'گالای ویژه'
+    };
+    await saveAppSettingsPatch({ theme: themeId }, `تم «${labels[themeId]}» برای هر دو نفر فعال شد ✨`);
+    syncAdminWorldControls();
+};
+
+window.adminToggleAmbient = async function(enabled) {
+    if (currentUser !== 'مهدی') return;
+    await saveAppSettingsPatch({ ambientEnabled: Boolean(enabled) }, enabled ? 'ستاره‌های پس‌زمینه روشن شد ✨' : 'ستاره‌های پس‌زمینه خاموش شد');
+};
+
+window.adminSaveHomeTexts = async function() {
+    if (currentUser !== 'مهدی') return;
+    const gSub = document.getElementById('adminGreetingSubInp')?.value.trim() || DEFAULT_APP_SETTINGS.greetingSubtitle;
+    const secLbl = document.getElementById('adminSectionLabelInp')?.value.trim() || DEFAULT_APP_SETTINGS.sectionLabel;
+    await saveAppSettingsPatch({
+        greetingSubtitle: gSub,
+        sectionLabel: secLbl
+    }, 'متن‌های صفحه هوم ذخیره شد ✨');
+};
+
+window.adminPickNoteIcon = function(icon, btnEl) {
+    adminSelectedNoteIcon = icon;
+    document.querySelectorAll('#adminDailyNoteIcons .admin-ic-pill').forEach(b => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+};
+
+window.adminSaveDailyNote = async function() {
+    if (currentUser !== 'مهدی') return;
+    const enabled = Boolean(document.getElementById('adminDailyNoteToggle')?.checked);
+    const title = document.getElementById('adminDailyNoteTitleInp')?.value.trim() || 'یادداشت امروز';
+    const text = document.getElementById('adminDailyNoteTextInp')?.value.trim() || '';
+    if (enabled && !text) {
+        showAdminToast('اول متن یادداشت رو بنویس!');
+        return;
+    }
+    await saveAppSettingsPatch({
+        dailyNote: {
+            enabled,
+            icon: adminSelectedNoteIcon,
+            title,
+            text
+        }
+    }, enabled ? 'یادداشت بالای صفحه هوم پین شد 📌' : 'یادداشت هوم مخفی شد');
+};
+
+window.adminPickSurpriseEffect = function(effect, btnEl) {
+    adminSelectedSurpriseEffect = effect;
+    document.querySelectorAll('#adminSurpriseEffects .admin-effect-pill').forEach(b => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+};
+
+window.adminPreviewSurprise = function() {
+    if (currentUser !== 'مهدی') return;
+    const title = document.getElementById('adminSurpriseTitleInp')?.value.trim() || 'یه سورپرایز برات دارم!';
+    const message = document.getElementById('adminSurpriseMsgInp')?.value.trim() || 'فقط خواستم بگم خیلی دوستت دارم 💙';
+    showLiveSurpriseModal({
+        effect: adminSelectedSurpriseEffect,
+        title,
+        message
+    });
+};
+
+window.adminSendLiveSurprise = async function() {
+    if (currentUser !== 'مهدی') return;
+    const title = document.getElementById('adminSurpriseTitleInp')?.value.trim() || 'یه سورپرایز برات دارم!';
+    const message = document.getElementById('adminSurpriseMsgInp')?.value.trim() || '';
+    if (!message) {
+        showAdminToast('متن پیام سورپرایز رو بنویس!');
+        return;
+    }
+    const surpriseObj = {
+        id: 'srp_' + Date.now(),
+        effect: adminSelectedSurpriseEffect,
+        title,
+        message,
+        sender: 'مهدی',
+        sentAt: new Date().toISOString()
+    };
+    const ok = await saveAppSettingsPatch({ surprise: surpriseObj }, 'سورپرایز زنده به گوشی پارمیس پرتاب شد 🚀✨');
+    if (ok) {
+        const msgInp = document.getElementById('adminSurpriseMsgInp');
+        if (msgInp) msgInp.value = '';
+    }
+};
+
+window.adminToggleFeature = async function(featureKey, enabled) {
+    if (currentUser !== 'مهدی') return;
+    await saveAppSettingsPatch({ [featureKey]: Boolean(enabled) }, 'وضعیت نمایش به‌روزرسانی شد');
+};
+
+window.adminToggleCard = async function(cardKey, enabled) {
+    if (currentUser !== 'مهدی') return;
+    const nextCards = { ...appSettings.visibleCards, [cardKey]: Boolean(enabled) };
+    await saveAppSettingsPatch({ visibleCards: nextCards }, enabled ? 'کارت فعال شد' : 'کارت موقتاً مخفی شد');
+};
+
+window.adminSaveAnnouncement = async function() {
+    if (currentUser !== 'مهدی') return;
+    const enabled = Boolean(document.getElementById('adminAnnounceToggle')?.checked);
+    const text = document.getElementById('adminAnnounceTextInp')?.value.trim() || '';
+    if (enabled && !text) {
+        showAdminToast('متن اطلاع‌رسانی رو وارد کن!');
+        return;
+    }
+    await saveAppSettingsPatch({
+        announcement: { enabled, text }
+    }, enabled ? 'نوار اطلاع‌رسانی فعال شد 📢' : 'نوار اطلاع‌رسانی خاموش شد');
+};
+
+window.adminForceSyncAll = async function() {
+    if (currentUser !== 'مهدی') return;
+    showAdminToast('در حال همگام‌سازی...');
+    await refreshAllDataSilently();
+    await refreshAdminLiveStats();
+    showAdminToast('همه آمار و داده‌ها سینک شدن ✅');
+};
+
+window.adminResetDefaults = async function() {
+    if (currentUser !== 'مهدی') return;
+    if (!confirm('همه تنظیمات ظاهری (تم، یادداشت، اطلاع‌رسانی و کارت‌ها) برگردن به حالت پیش‌فرض؟')) return;
+    await saveAppSettingsPatch({
+        theme: DEFAULT_APP_SETTINGS.theme,
+        ambientEnabled: DEFAULT_APP_SETTINGS.ambientEnabled,
+        greetingSubtitle: DEFAULT_APP_SETTINGS.greetingSubtitle,
+        sectionLabel: DEFAULT_APP_SETTINGS.sectionLabel,
+        showTimer: DEFAULT_APP_SETTINGS.showTimer,
+        dailyNote: { ...DEFAULT_APP_SETTINGS.dailyNote },
+        announcement: { ...DEFAULT_APP_SETTINGS.announcement },
+        visibleCards: { ...DEFAULT_APP_SETTINGS.visibleCards }
+    }, 'تنظیمات به حالت پیش‌فرض برگشت 🔄');
+    syncAdminWorldControls();
+};
+
+
+
+
+// ==================== ۷. موتور کامل سالگرد آشنایی (فاز ۳ — نسخه ۲۴.۰) ====================
+let annivCountdownInterval = null;
+let annivActiveStages = [];
+let annivCurrentStageIdx = 0;
+let annivIsPreviewMode = false;
+let annivFlippedSet = new Set();
+let annivLetterTimer = null;
+let annivLetterFullText = '';
+let annivHoldFrame = null;
+let annivHoldStart = 0;
+let annivHoldDone = false;
+let adminDraftFlipCards = [];
+
+function toDatetimeLocalValue(isoStr) {
+    if (!isoStr) return '';
+    const d = new Date(isoStr);
+    if (isNaN(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function fromDatetimeLocalValue(val, fallbackIso) {
+    if (!val) return fallbackIso;
+    const d = new Date(val);
+    if (isNaN(d.getTime())) return fallbackIso;
+    return d.toISOString();
+}
+
+function isAnniversaryCurrentlyUnlocked() {
+    const anniv = appSettings.anniversary;
+    if (!anniv) return false;
+    if (anniv.mode === 'live') return true;
+    if (anniv.mode === 'countdown') {
+        const targetMs = Date.parse(anniv.unlockAtIso || '');
+        if (!isNaN(targetMs) && Date.now() >= targetMs) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function renderHomeAnniversaryCard() {
+    const cardEl = document.getElementById('homeAnniversaryCard');
+    if (!cardEl) return;
+    const anniv = appSettings.anniversary;
+
+    if (annivCountdownInterval) {
+        clearInterval(annivCountdownInterval);
+        annivCountdownInterval = null;
+    }
+
+    if (!anniv || anniv.mode === 'off') {
+        cardEl.style.display = 'none';
+        return;
+    }
+
+    const badgeEl = document.getElementById('homeAnnivBadge');
+    const chipEl = document.getElementById('homeAnnivStatusChip');
+    const titleEl = document.getElementById('homeAnnivTitle');
+    const subEl = document.getElementById('homeAnnivSubtitle');
+    const cdRow = document.getElementById('homeAnnivCountdownRow');
+    const ctaRow = document.getElementById('homeAnnivCtaRow');
+    const ctaTxt = document.getElementById('homeAnnivCtaText');
+
+    const unlocked = isAnniversaryCurrentlyUnlocked();
+    cardEl.style.display = 'flex';
+    cardEl.classList.toggle('mode-live', unlocked);
+    if (badgeEl) badgeEl.textContent = anniv.teaserBadge || '✨ سالگرد آشنایی';
+
+    if (unlocked) {
+        if (chipEl) chipEl.textContent = 'باز شد! ✨';
+        if (titleEl) titleEl.textContent = anniv.liveTitle || 'سالگرد آشناییمون مبارک!';
+        if (subEl) subEl.textContent = anniv.liveSubtitle || '';
+        if (cdRow) cdRow.style.display = 'none';
+        if (ctaRow) ctaRow.style.display = 'flex';
+        if (ctaTxt) ctaTxt.textContent = anniv.ctaText || 'باز کردن سورپرایز سالگرد';
+    } else {
+        if (chipEl) chipEl.textContent = 'قفل شده 🔒';
+        if (titleEl) titleEl.textContent = anniv.countdownTitle || 'یه اتفاق قشنگ تو راهه...';
+        if (subEl) subEl.textContent = anniv.countdownSubtitle || '';
+        if (cdRow) cdRow.style.display = 'flex';
+        if (ctaRow) ctaRow.style.display = 'none';
+
+        const tickCd = () => {
+            const targetMs = Date.parse(anniv.unlockAtIso || '');
+            const diff = Math.max(0, (isNaN(targetMs) ? 0 : targetMs) - Date.now());
+            if (diff <= 0) {
+                renderHomeAnniversaryCard();
+                return;
+            }
+            const totalSec = Math.floor(diff / 1000);
+            const d = Math.floor(totalSec / 86400);
+            const rem = totalSec % 86400;
+            const h = Math.floor(rem / 3600);
+            const m = Math.floor((rem % 3600) / 60);
+            const s = rem % 60;
+            const dEl = document.getElementById('annivCdDays');
+            const hEl = document.getElementById('annivCdHours');
+            const mEl = document.getElementById('annivCdMins');
+            const sEl = document.getElementById('annivCdSecs');
+            if (dEl) dEl.textContent = String(d).padStart(2, '0');
+            if (hEl) hEl.textContent = String(h).padStart(2, '0');
+            if (mEl) mEl.textContent = String(m).padStart(2, '0');
+            if (sEl) sEl.textContent = String(s).padStart(2, '0');
+        };
+        tickCd();
+        annivCountdownInterval = setInterval(tickCd, 1000);
+    }
+}
+
+window.handleHomeAnniversaryClick = function() {
+    if (isAnniversaryCurrentlyUnlocked()) {
+        openAnniversaryJourney(false);
+    } else {
+        const card = document.getElementById('homeAnniversaryCard');
+        if (card) {
+            card.classList.remove('is-shake');
+            void card.offsetWidth;
+            card.classList.add('is-shake');
+        }
+        if (navigator.vibrate) navigator.vibrate([20, 30, 20]);
+    }
+};
+
+// ذخیره وضعیت پیشرفت پارمیس در کلید مجزای anniversaryTracker (بدون هیچ تداخلی با تنظیمات مهدی)
+async function updateAnniversaryTrackerPatch(partial) {
+    if (annivIsPreviewMode || currentUser === 'مهدی') return;
+    const nextTracker = {
+        ...appSettings.anniversaryTracker,
+        ...partial
+    };
+    appSettings.anniversaryTracker = nextTracker;
+    try {
+        await getDb();
+        const { error } = await sb.rpc('merge_app_settings', {
+            p_id: 'global',
+            p_patch: { anniversaryTracker: nextTracker }
+        });
+        if (error && isMissingRpcError(error)) {
+            await sb.from('app_settings').upsert({
+                id: 'global',
+                config: appSettings,
+                updated_at: new Date().toISOString()
+            }, { onConflict: 'id' });
+        }
+    } catch (e) {
+        console.warn('anniversaryTracker update skipped:', e);
+    }
+}
+
+function launchAnnivGoldBurst(originX = null, originY = null, count = 28) {
+    const layer = document.getElementById('annivCelebrationParticles');
+    if (!layer) return;
+    const icons = ['✨', '🌟', '✦', '💫', '💛', '🌸'];
+    const cx = originX ?? (window.innerWidth / 2);
+    const cy = originY ?? (window.innerHeight * 0.45);
+    for (let i = 0; i < count; i++) {
+        const el = document.createElement('span');
+        el.className = 'anniv-burst-spark';
+        el.textContent = icons[Math.floor(Math.random() * icons.length)];
+        el.style.left = `${cx}px`;
+        el.style.top = `${cy}px`;
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+        const dist = 70 + Math.random() * 190;
+        el.style.setProperty('--bx', `${Math.round(Math.cos(angle) * dist)}px`);
+        el.style.setProperty('--by', `${Math.round(Math.sin(angle) * dist - 40)}px`);
+        el.style.setProperty('--b-dur', `${1.4 + Math.random() * 1.1}s`);
+        layer.appendChild(el);
+        setTimeout(() => el.remove(), 2600);
+    }
+}
+
+function buildActiveAnniversaryStages(anniv) {
+    const list = ['unlock'];
+    if (anniv.stage2.enabled) list.push('wrapped');
+    if (anniv.stage3.enabled && anniv.stage3.cards.length > 0) list.push('cards');
+    if (anniv.stage4.enabled) list.push('letter');
+    if (anniv.stage5.enabled && (anniv.stage5.videoUrl || annivIsPreviewMode)) list.push('cinema');
+    if (anniv.stage6.enabled) list.push('wish');
+    return list;
+}
+
+function openAnniversaryJourney(isPreview = false) {
+    const overlay = document.getElementById('anniversaryJourneyOverlay');
+    if (!overlay) return;
+    const anniv = appSettings.anniversary;
+    annivIsPreviewMode = Boolean(isPreview);
+    annivActiveStages = buildActiveAnniversaryStages(anniv);
+    annivCurrentStageIdx = 0;
+    annivFlippedSet.clear();
+    annivHoldDone = false;
+
+    const previewPill = document.getElementById('annivPreviewPill');
+    if (previewPill) previewPill.style.display = annivIsPreviewMode ? 'inline-flex' : 'none';
+
+    populateAnniversaryContent(anniv);
+    setupAnnivHoldButton();
+
+    overlay.classList.add('active');
+    overlay.setAttribute('aria-hidden', 'false');
+    goToAnnivStageIndex(0);
+
+    if (!annivIsPreviewMode && currentUser !== 'مهدی') {
+        const patch = { maxStage: Math.max(1, appSettings.anniversaryTracker.maxStage || 0) };
+        if (!appSettings.anniversaryTracker.openedAt) {
+            patch.openedAt = new Date().toISOString();
+        }
+        updateAnniversaryTrackerPatch(patch);
+    }
+}
+
+window.closeAnniversaryJourney = function() {
+    clearInterval(annivLetterTimer);
+    cancelAnimationFrame(annivHoldFrame);
+    const vid = document.getElementById('annivCinemaVideo');
+    if (vid) vid.pause();
+    const overlay = document.getElementById('anniversaryJourneyOverlay');
+    if (overlay) {
+        overlay.classList.remove('active');
+        overlay.setAttribute('aria-hidden', 'true');
+    }
+};
+
+window.replayAnniversaryJourney = function() {
+    openAnniversaryJourney(annivIsPreviewMode);
+};
+
+function populateAnniversaryContent(anniv) {
+    // Stage 1
+    const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    setTxt('annivS1Eyebrow', anniv.stage1.eyebrow || '');
+    setTxt('annivS1Title', anniv.stage1.title || '');
+    setTxt('annivS1Sub', anniv.stage1.subtitle || '');
+    setTxt('annivS1HoldText', anniv.stage1.holdText || 'نگه دار...');
+
+    // Stage 2 (Wrapped)
+    setTxt('annivMetLabelChip', `از ${anniv.metDateLabel || '۷ دی ۱۴۰۴'} تا امروز`);
+    setTxt('annivS2Title', anniv.stage2.title || '');
+    setTxt('annivS2Sub', anniv.stage2.subtitle || '');
+    setTxt('annivS2Footer', anniv.stage2.footerNote || '');
+    renderAnnivWrappedStats(anniv);
+
+    // Stage 3 (Flip Cards)
+    setTxt('annivS3Title', anniv.stage3.title || '');
+    setTxt('annivS3Sub', anniv.stage3.subtitle || '');
+    renderAnnivFlipCards(anniv.stage3.cards || []);
+
+    // Stage 4 (Letter)
+    setTxt('annivS4Title', anniv.stage4.title || '');
+    setTxt('annivS4Sign', anniv.stage4.signature || '');
+    setTxt('annivS4SkipBtnText', anniv.stage4.skipBtnText || 'نمایش کامل متن');
+    annivLetterFullText = anniv.stage4.body || '';
+
+    // Stage 5 (Cinema)
+    setTxt('annivS5Title', anniv.stage5.title || '');
+    setTxt('annivS5Sub', anniv.stage5.subtitle || '');
+    const vidEl = document.getElementById('annivCinemaVideo');
+    const noVidEl = document.getElementById('annivNoVideoNote');
+    const dlBtn = document.getElementById('annivDownloadVideoBtn');
+    const vUrl = (anniv.stage5.videoUrl || '').trim();
+    if (vidEl && noVidEl) {
+        if (vUrl) {
+            vidEl.src = vUrl;
+            vidEl.style.display = 'block';
+            noVidEl.style.display = 'none';
+            vidEl.onplay = () => {
+                updateAnniversaryTrackerPatch({ watchedVideo: true });
+            };
+        } else {
+            vidEl.removeAttribute('src');
+            vidEl.style.display = 'none';
+            noVidEl.style.display = 'flex';
+        }
+    }
+    if (dlBtn) {
+        if (vUrl && anniv.stage5.allowDownload) {
+            dlBtn.href = vUrl;
+            dlBtn.style.display = 'inline-flex';
+        } else {
+            dlBtn.style.display = 'none';
+        }
+    }
+
+    // Stage 6 (Year 2 Wish)
+    setTxt('annivS6Title', anniv.stage6.title || '');
+    setTxt('annivS6Sub', anniv.stage6.subtitle || '');
+    setTxt('annivS6BtnText', anniv.stage6.submitBtnText || 'ثبت یادگاری');
+    setTxt('annivS6ThanksTitle', anniv.stage6.thankYouTitle || 'ثبت شد قشنگم! ✨');
+    setTxt('annivS6Closing', anniv.stage6.closingNote || '');
+    const ta = document.getElementById('annivWishTextarea');
+    if (ta) {
+        ta.placeholder = anniv.stage6.placeholder || '';
+        ta.value = '';
+    }
+
+    const formBox = document.getElementById('annivWishFormBox');
+    const savedBox = document.getElementById('annivWishSavedBox');
+    const quoteEl = document.getElementById('annivWishSavedQuote');
+    const existingWish = (!annivIsPreviewMode && appSettings.anniversaryTracker?.wishText) ? appSettings.anniversaryTracker.wishText : '';
+    if (existingWish && formBox && savedBox && quoteEl) {
+        formBox.style.display = 'none';
+        quoteEl.textContent = existingWish;
+        savedBox.style.display = 'flex';
+    } else if (formBox && savedBox) {
+        formBox.style.display = 'flex';
+        savedBox.style.display = 'none';
+    }
+}
+
+function renderAnnivWrappedStats(anniv) {
+    const grid = document.getElementById('annivWrappedGrid');
+    if (!grid) return;
+
+    const metMs = Date.parse(anniv.metDateIso || '2025-12-28T00:00:00+03:30');
+    const diffMs = Math.max(0, Date.now() - (isNaN(metMs) ? Date.parse('2025-12-28T00:00:00+03:30') : metMs));
+    const metDays = Math.floor(diffMs / 86400000);
+    const metHours = Math.floor((diffMs % 86400000) / 3600000);
+
+    let totalMsgs = cachedMessages.size;
+    let mahdiMsgs = 0;
+    let parmisMsgs = 0;
+    let magicWordsCount = 0;
+    cachedMessages.forEach(m => {
+        if (m.sender === 'مهدی') mahdiMsgs++;
+        else if (m.sender === 'پارمیس') parmisMsgs++;
+        if (detectMagicKey(m.text)) magicWordsCount++;
+    });
+
+    let totalLikes = 0;
+    cachedInstaPosts.forEach(p => { if (Array.isArray(p.likes)) totalLikes += p.likes.length; });
+
+    let todoTotal = 0;
+    let todoDone = 0;
+    cachedTodoCategories.forEach(c => {
+        const arr = Array.isArray(c.items) ? c.items : [];
+        todoTotal += arr.length;
+        todoDone += arr.filter(i => i.done).length;
+    });
+
+    const wM = cachedDrawStats ? (cachedDrawStats.wins_mahdi || 0) : 0;
+    const wP = cachedDrawStats ? (cachedDrawStats.wins_parmis || 0) : 0;
+
+    grid.innerHTML = `
+        <div class="anniv-wrap-card wide">
+            <span class="anniv-wrap-ic">🌙</span>
+            <strong class="anniv-wrap-val">${metDays} روز و ${metHours} ساعت</strong>
+            <span class="anniv-wrap-lbl">از اولین روز آشناییمون (${escapeHtml(anniv.metDateLabel || '۷ دی ۱۴۰۴')})</span>
+        </div>
+        <div class="anniv-wrap-card">
+            <span class="anniv-wrap-ic">💬</span>
+            <strong class="anniv-wrap-val">${totalMsgs}</strong>
+            <span class="anniv-wrap-lbl">پیام عاشقانه</span>
+            <span class="anniv-wrap-sub">مهدی ${mahdiMsgs} • پارمیس ${parmisMsgs}</span>
+        </div>
+        <div class="anniv-wrap-card">
+            <span class="anniv-wrap-ic">✨</span>
+            <strong class="anniv-wrap-val">${magicWordsCount}</strong>
+            <span class="anniv-wrap-lbl">کلمه جادویی</span>
+            <span class="anniv-wrap-sub">دوستت دارم و عاشقتم‌ها</span>
+        </div>
+        <div class="anniv-wrap-card">
+            <span class="anniv-wrap-ic">📸</span>
+            <strong class="anniv-wrap-val">${cachedInstaPosts.size}</strong>
+            <span class="anniv-wrap-lbl">پست مینی‌اینستا</span>
+            <span class="anniv-wrap-sub">${cachedMemories.size} خاطره • ${totalLikes} لایک</span>
+        </div>
+        <div class="anniv-wrap-card">
+            <span class="anniv-wrap-ic">🎨</span>
+            <strong class="anniv-wrap-val">${wM} : ${wP}</strong>
+            <span class="anniv-wrap-lbl">بازی نقاشیمون</span>
+            <span class="anniv-wrap-sub">${todoDone}/${todoTotal} کار انجام‌شده</span>
+        </div>
+    `;
+}
+
+function renderAnnivFlipCards(cards) {
+    const grid = document.getElementById('annivFlipCardsGrid');
+    const chip = document.getElementById('annivCardsProgressChip');
+    if (!grid) return;
+
+    const total = cards.length;
+    if (chip) chip.textContent = `۰ از ${total} کارت باز شده ✨`;
+
+    grid.innerHTML = cards.map((c, idx) => `
+        <div class="anniv-flip-card" data-card-idx="${idx}" onclick="toggleAnnivFlipCard(this, ${idx}, ${total})">
+            <div class="anniv-flip-inner">
+                <div class="anniv-flip-face anniv-flip-front">
+                    <span class="flip-ic">${escapeHtml(c.icon || '✨')}</span>
+                    <strong>${escapeHtml(c.front || '')}</strong>
+                    <small>لمس کن تا باز شه</small>
+                </div>
+                <div class="anniv-flip-face anniv-flip-back">
+                    <span class="flip-back-title">${escapeHtml(c.icon || '✨')} ${escapeHtml(c.front || '')}</span>
+                    <p>${escapeHtml(c.back || '')}</p>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+window.toggleAnnivFlipCard = function(el, idx, total) {
+    if (!el) return;
+    el.classList.toggle('flipped');
+    if (el.classList.contains('flipped')) {
+        annivFlippedSet.add(idx);
+        if (navigator.vibrate) navigator.vibrate(20);
+        const chip = document.getElementById('annivCardsProgressChip');
+        if (chip) chip.textContent = `${annivFlippedSet.size} از ${total} کارت باز شده ✨`;
+        if (annivFlippedSet.size > (appSettings.anniversaryTracker.flippedCount || 0)) {
+            updateAnniversaryTrackerPatch({ flippedCount: annivFlippedSet.size });
+        }
+    }
+};
+
+function startAnnivLetterTyping() {
+    clearInterval(annivLetterTimer);
+    const bodyEl = document.getElementById('annivLetterTypedBody');
+    const signEl = document.getElementById('annivS4Sign');
+    const skipBtn = document.getElementById('annivSkipTypeBtn');
+    if (!bodyEl) return;
+
+    const fullText = annivLetterFullText || '';
+    bodyEl.textContent = '';
+    bodyEl.classList.add('typing');
+    if (signEl) signEl.style.opacity = '0';
+    if (skipBtn) skipBtn.style.display = fullText.length > 0 ? 'inline-flex' : 'none';
+
+    let i = 0;
+    annivLetterTimer = setInterval(() => {
+        i += 2;
+        if (i >= fullText.length) {
+            window.annivFinishLetterTyping();
+            return;
+        }
+        bodyEl.textContent = fullText.slice(0, i);
+    }, 34);
+}
+
+window.annivFinishLetterTyping = function() {
+    clearInterval(annivLetterTimer);
+    const bodyEl = document.getElementById('annivLetterTypedBody');
+    const signEl = document.getElementById('annivS4Sign');
+    const skipBtn = document.getElementById('annivSkipTypeBtn');
+    if (bodyEl) {
+        bodyEl.textContent = annivLetterFullText || '';
+        bodyEl.classList.remove('typing');
+    }
+    if (signEl) signEl.style.opacity = '1';
+    if (skipBtn) skipBtn.style.display = 'none';
+};
+
+function setupAnnivHoldButton() {
+    const btn = document.getElementById('annivHoldBtn');
+    const ring = document.getElementById('annivHoldRingFill');
+    if (!btn || !ring) return;
+
+    const CIRCUMFERENCE = 339.292;
+    const HOLD_DURATION_MS = 1750;
+    ring.style.strokeDashoffset = String(CIRCUMFERENCE);
+    btn.classList.remove('holding');
+
+    const startHold = (e) => {
+        if (annivHoldDone) return;
+        if (e && e.cancelable) e.preventDefault();
+        annivHoldStart = performance.now();
+        btn.classList.add('holding');
+        if (navigator.vibrate) navigator.vibrate(18);
+
+        const step = (now) => {
+            const pct = Math.min(1, (now - annivHoldStart) / HOLD_DURATION_MS);
+            ring.style.strokeDashoffset = String(CIRCUMFERENCE * (1 - pct));
+            if (pct >= 1) {
+                annivHoldDone = true;
+                btn.classList.remove('holding');
+                if (navigator.vibrate) navigator.vibrate([35, 50, 60]);
+                const rect = btn.getBoundingClientRect();
+                launchAnnivGoldBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 34);
+                setTimeout(() => {
+                    if (annivActiveStages.length > 1) {
+                        goToAnnivStageIndex(1);
+                    }
+                }, 420);
+                return;
+            }
+            annivHoldFrame = requestAnimationFrame(step);
+        };
+        cancelAnimationFrame(annivHoldFrame);
+        annivHoldFrame = requestAnimationFrame(step);
+    };
+
+    const cancelHold = () => {
+        if (annivHoldDone) return;
+        cancelAnimationFrame(annivHoldFrame);
+        btn.classList.remove('holding');
+        ring.style.strokeDashoffset = String(CIRCUMFERENCE);
+    };
+
+    btn.onmousedown = startHold;
+    btn.onmouseup = cancelHold;
+    btn.onmouseleave = cancelHold;
+    btn.ontouchstart = startHold;
+    btn.ontouchend = cancelHold;
+    btn.ontouchcancel = cancelHold;
+}
+
+function goToAnnivStageIndex(idx) {
+    if (idx < 0 || idx >= annivActiveStages.length) return;
+    clearInterval(annivLetterTimer);
+    const vid = document.getElementById('annivCinemaVideo');
+    if (vid && annivActiveStages[idx] !== 'cinema') vid.pause();
+
+    annivCurrentStageIdx = idx;
+    const stageKey = annivActiveStages[idx];
+
+    document.querySelectorAll('#anniversaryJourneyOverlay .anniv-stage').forEach(s => s.classList.remove('active'));
+    document.getElementById(`annivStage-${stageKey}`)?.classList.add('active');
+
+    // Progress bars
+    const progWrap = document.getElementById('annivProgressBars');
+    if (progWrap) {
+        progWrap.innerHTML = annivActiveStages.map((_, i) =>
+            `<span class="anniv-prog-seg ${i < idx ? 'done' : (i === idx ? 'active' : '')}"></span>`
+        ).join('');
+    }
+    const indEl = document.getElementById('annivStepIndicator');
+    if (indEl) indEl.textContent = `${idx + 1} از ${annivActiveStages.length}`;
+
+    // Bottom navigation
+    const navEl = document.getElementById('annivJourneyNav');
+    const prevBtn = document.getElementById('annivPrevBtn');
+    const nextBtn = document.getElementById('annivNextBtn');
+    const nextTxt = document.getElementById('annivNextBtnText');
+    if (navEl) {
+        navEl.style.display = (stageKey === 'unlock') ? 'none' : 'flex';
+    }
+    if (prevBtn) {
+        prevBtn.style.visibility = (idx <= 1) ? 'hidden' : 'visible';
+    }
+    if (nextBtn && nextTxt) {
+        const isLast = (idx === annivActiveStages.length - 1);
+        nextBtn.style.display = (isLast && stageKey === 'wish') ? 'none' : 'inline-flex';
+        nextTxt.textContent = isLast ? 'پایان و بازگشت ✨' : 'مرحله بعدی';
+    }
+
+    if (stageKey === 'letter') {
+        startAnnivLetterTyping();
+    } else if (stageKey === 'wrapped') {
+        refreshAdminLiveStats().then(() => renderAnnivWrappedStats(appSettings.anniversary)).catch(() => {});
+    }
+
+    // ثبت پیشرفت مرحله در ردیاب زنده مهدی
+    const stageNum = idx + 1;
+    if (stageNum > (appSettings.anniversaryTracker.maxStage || 0)) {
+        updateAnniversaryTrackerPatch({ maxStage: stageNum });
+    }
+}
+
+window.annivNextStage = function() {
+    if (annivCurrentStageIdx < annivActiveStages.length - 1) {
+        goToAnnivStageIndex(annivCurrentStageIdx + 1);
+    } else {
+        closeAnniversaryJourney();
+    }
+};
+
+window.annivPrevStage = function() {
+    if (annivCurrentStageIdx > 1) {
+        goToAnnivStageIndex(annivCurrentStageIdx - 1);
+    }
+};
+
+window.submitAnniversaryWish = async function() {
+    const ta = document.getElementById('annivWishTextarea');
+    const btn = document.getElementById('annivWishSubmitBtn');
+    const text = ta ? ta.value.trim() : '';
+    if (!text) return;
+
+    if (btn) btn.disabled = true;
+    try {
+        if (!annivIsPreviewMode) {
+            await updateAnniversaryTrackerPatch({
+                wishText: text,
+                wishAt: new Date().toISOString(),
+                maxStage: annivActiveStages.length
+            });
+
+            if (appSettings.anniversary.stage6.saveToMemories) {
+                const newId = generateDocId('mem');
+                const newRow = {
+                    id: newId,
+                    title: `یادگاری سالگرد آشنایی (${appSettings.anniversary.metDateLabel || '۷ دی'}) ✨`,
+                    text: text,
+                    author: currentUser,
+                    date_string: getFullPersianDate(new Date()),
+                    edited: false,
+                    created_at: new Date().toISOString()
+                };
+                const { error } = await sb.from('memories').insert(newRow);
+                if (!error) {
+                    cachedMemories.set(newId, mapMemoryRow(newRow));
+                    renderMemoriesList();
+                }
+            }
+        }
+
+        const formBox = document.getElementById('annivWishFormBox');
+        const savedBox = document.getElementById('annivWishSavedBox');
+        const quoteEl = document.getElementById('annivWishSavedQuote');
+        if (quoteEl) quoteEl.textContent = text;
+        if (formBox) formBox.style.display = 'none';
+        if (savedBox) savedBox.style.display = 'flex';
+        launchAnnivGoldBurst(null, null, 36);
+        if (navigator.vibrate) navigator.vibrate([30, 50, 40]);
+    } catch (err) {
+        console.error(err);
+        alert('خطا در ثبت یادگاری.');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+};
+
+// ==================== کنترلر کامل تب ۵ دنیای مدیریت مهدی (سالگرد آشنایی) ====================
+function syncAdminAnniversaryControls(forceDraftReset = false) {
+    const anniv = appSettings.anniversary;
+    const tracker = appSettings.anniversaryTracker;
+
+    // ۱. وضعیت ۳ حالته
+    const modeLabels = { off: 'خاموش', countdown: 'شمارش معکوس', live: 'باز و فعال ✨' };
+    const badge = document.getElementById('adminAnnivModeBadge');
+    if (badge) badge.textContent = modeLabels[anniv.mode] || 'خاموش';
+    document.querySelectorAll('#adminAnnivModeSegment .admin-mode-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === anniv.mode);
+    });
+
+    // ۲. ردیاب زنده پارمیس
+    const openedEl = document.getElementById('adminTrackerOpened');
+    if (openedEl) {
+        if (tracker.openedAt) {
+            const d = new Date(tracker.openedAt);
+            const tStr = isNaN(d.getTime()) ? 'باز کرده' : `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')} • ${getFullPersianDate(d)}`;
+            openedEl.textContent = tStr;
+        } else {
+            openedEl.textContent = 'هنوز باز نکرده';
+        }
+    }
+    const stageEl = document.getElementById('adminTrackerStage');
+    if (stageEl) stageEl.textContent = `${tracker.maxStage || 0} از ۶`;
+    const vidTrEl = document.getElementById('adminTrackerVideo');
+    if (vidTrEl) vidTrEl.textContent = tracker.watchedVideo ? 'تماشا کرده 🎬' : 'هنوز ندیده';
+    const cardsTrEl = document.getElementById('adminTrackerCards');
+    if (cardsTrEl) cardsTrEl.textContent = `${tracker.flippedCount || 0} کارت`;
+    const wishTrEl = document.getElementById('adminTrackerWishText');
+    if (wishTrEl) wishTrEl.textContent = tracker.wishText || 'هنوز یادگاری ثبت نشده...';
+
+    // ۳. پر کردن فیلدها (بدون مزاحمت هنگام تایپ فعال کاربر)
+    const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el && document.activeElement !== el) el.value = val ?? '';
+    };
+    const setChk = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.checked = Boolean(val);
+    };
+
+    setVal('adminAnnivMetDateInp', toDatetimeLocalValue(anniv.metDateIso));
+    setVal('adminAnnivMetLabelInp', anniv.metDateLabel);
+    setVal('adminAnnivUnlockAtInp', toDatetimeLocalValue(anniv.unlockAtIso));
+    setVal('adminAnnivTeaserBadgeInp', anniv.teaserBadge);
+    setVal('adminAnnivCdTitleInp', anniv.countdownTitle);
+    setVal('adminAnnivCdSubInp', anniv.countdownSubtitle);
+    setVal('adminAnnivLiveTitleInp', anniv.liveTitle);
+    setVal('adminAnnivLiveSubInp', anniv.liveSubtitle);
+    setVal('adminAnnivCtaTextInp', anniv.ctaText);
+
+    setVal('adminAnnivS1EyebrowInp', anniv.stage1.eyebrow);
+    setVal('adminAnnivS1TitleInp', anniv.stage1.title);
+    setVal('adminAnnivS1SubInp', anniv.stage1.subtitle);
+    setVal('adminAnnivS1HoldTextInp', anniv.stage1.holdText);
+
+    setChk('adminAnnivS2Enabled', anniv.stage2.enabled);
+    setVal('adminAnnivS2TitleInp', anniv.stage2.title);
+    setVal('adminAnnivS2SubInp', anniv.stage2.subtitle);
+    setVal('adminAnnivS2FooterInp', anniv.stage2.footerNote);
+
+    setChk('adminAnnivS3Enabled', anniv.stage3.enabled);
+    setVal('adminAnnivS3TitleInp', anniv.stage3.title);
+    setVal('adminAnnivS3SubInp', anniv.stage3.subtitle);
+    if (forceDraftReset || adminDraftFlipCards.length === 0) {
+        adminDraftFlipCards = (anniv.stage3.cards || []).map(c => ({ ...c }));
+        renderAdminFlipCardsEditor();
+    }
+
+    setChk('adminAnnivS4Enabled', anniv.stage4.enabled);
+    setVal('adminAnnivS4TitleInp', anniv.stage4.title);
+    setVal('adminAnnivS4BodyInp', anniv.stage4.body);
+    setVal('adminAnnivS4SignInp', anniv.stage4.signature);
+    setVal('adminAnnivS4SkipBtnInp', anniv.stage4.skipBtnText);
+
+    setChk('adminAnnivS5Enabled', anniv.stage5.enabled);
+    setVal('adminAnnivS5TitleInp', anniv.stage5.title);
+    setVal('adminAnnivS5SubInp', anniv.stage5.subtitle);
+    setVal('adminAnnivVideoUrlInp', anniv.stage5.videoUrl);
+    setChk('adminAnnivAllowDlToggle', anniv.stage5.allowDownload);
+    updateAdminAnnivVideoPreview(anniv.stage5.videoUrl);
+
+    setChk('adminAnnivS6Enabled', anniv.stage6.enabled);
+    setVal('adminAnnivS6TitleInp', anniv.stage6.title);
+    setVal('adminAnnivS6SubInp', anniv.stage6.subtitle);
+    setVal('adminAnnivS6PlaceholderInp', anniv.stage6.placeholder);
+    setVal('adminAnnivS6BtnInp', anniv.stage6.submitBtnText);
+    setVal('adminAnnivS6ThanksTitleInp', anniv.stage6.thankYouTitle);
+    setVal('adminAnnivS6ClosingInp', anniv.stage6.closingNote);
+    setChk('adminAnnivSaveToMemoriesToggle', anniv.stage6.saveToMemories);
+}
+
+function renderAdminFlipCardsEditor() {
+    const listEl = document.getElementById('adminAnnivCardsEditorList');
+    if (!listEl) return;
+    if (adminDraftFlipCards.length === 0) {
+        listEl.innerHTML = `<div style="font-size: 12px; color: #9e9482; text-align: center; padding: 8px;">کارتی وجود نداره — روی «افزودن کارت جدید» بزن.</div>`;
+        return;
+    }
+    listEl.innerHTML = adminDraftFlipCards.map((c, idx) => `
+        <div class="admin-flip-editor-item">
+            <div class="admin-flip-editor-top">
+                <input type="text" class="admin-input admin-flip-icon-inp" value="${escapeHtml(c.icon || '✨')}" oninput="adminUpdateFlipCardField(${idx}, 'icon', this.value)" title="ایموجی کارت">
+                <input type="text" class="admin-input" value="${escapeHtml(c.front || '')}" placeholder="تیتر روی کارت..." oninput="adminUpdateFlipCardField(${idx}, 'front', this.value)">
+                <button type="button" class="admin-mini-reset-btn danger" onclick="adminDeleteAnnivFlipCard(${idx})" title="حذف کارت">
+                    <i class="fa-regular fa-trash-can"></i>
+                </button>
+            </div>
+            <textarea class="admin-textarea" rows="2" placeholder="متن پشت کارت وقتی پارمیس روش زد..." oninput="adminUpdateFlipCardField(${idx}, 'back', this.value)">${escapeHtml(c.back || '')}</textarea>
+        </div>
+    `).join('');
+}
+
+window.adminUpdateFlipCardField = function(idx, field, val) {
+    if (!adminDraftFlipCards[idx]) return;
+    adminDraftFlipCards[idx][field] = val;
+};
+
+window.adminAddAnnivFlipCard = function() {
+    adminDraftFlipCards.push({
+        id: 'fc_' + Date.now(),
+        icon: '✨',
+        front: 'تیتر کارت جدید',
+        back: ''
+    });
+    renderAdminFlipCardsEditor();
+};
+
+window.adminDeleteAnnivFlipCard = function(idx) {
+    adminDraftFlipCards.splice(idx, 1);
+    renderAdminFlipCardsEditor();
+};
+
+function updateAdminAnnivVideoPreview(url) {
+    const wrap = document.getElementById('adminAnnivVideoPreviewWrap');
+    const vid = document.getElementById('adminAnnivVideoPreview');
+    if (!wrap || !vid) return;
+    const clean = (url || '').trim();
+    if (clean) {
+        if (vid.src !== clean) vid.src = clean;
+        wrap.style.display = 'flex';
+    } else {
+        vid.removeAttribute('src');
+        wrap.style.display = 'none';
+    }
+}
+
+function collectAdminAnniversaryForm(modeOverride = null) {
+    const cur = appSettings.anniversary;
+    const gVal = (id, fb) => {
+        const el = document.getElementById(id);
+        return el ? el.value : fb;
+    };
+    const gChk = (id, fb) => {
+        const el = document.getElementById(id);
+        return el ? Boolean(el.checked) : fb;
+    };
+
+    return {
+        mode: modeOverride || cur.mode,
+        metDateIso: fromDatetimeLocalValue(gVal('adminAnnivMetDateInp', ''), cur.metDateIso),
+        metDateLabel: gVal('adminAnnivMetLabelInp', cur.metDateLabel).trim() || cur.metDateLabel,
+        unlockAtIso: fromDatetimeLocalValue(gVal('adminAnnivUnlockAtInp', ''), cur.unlockAtIso),
+        teaserBadge: gVal('adminAnnivTeaserBadgeInp', cur.teaserBadge),
+        countdownTitle: gVal('adminAnnivCdTitleInp', cur.countdownTitle),
+        countdownSubtitle: gVal('adminAnnivCdSubInp', cur.countdownSubtitle),
+        liveTitle: gVal('adminAnnivLiveTitleInp', cur.liveTitle),
+        liveSubtitle: gVal('adminAnnivLiveSubInp', cur.liveSubtitle),
+        ctaText: gVal('adminAnnivCtaTextInp', cur.ctaText),
+        stage1: {
+            eyebrow: gVal('adminAnnivS1EyebrowInp', cur.stage1.eyebrow),
+            title: gVal('adminAnnivS1TitleInp', cur.stage1.title),
+            subtitle: gVal('adminAnnivS1SubInp', cur.stage1.subtitle),
+            holdText: gVal('adminAnnivS1HoldTextInp', cur.stage1.holdText)
+        },
+        stage2: {
+            enabled: gChk('adminAnnivS2Enabled', cur.stage2.enabled),
+            title: gVal('adminAnnivS2TitleInp', cur.stage2.title),
+            subtitle: gVal('adminAnnivS2SubInp', cur.stage2.subtitle),
+            footerNote: gVal('adminAnnivS2FooterInp', cur.stage2.footerNote)
+        },
+        stage3: {
+            enabled: gChk('adminAnnivS3Enabled', cur.stage3.enabled),
+            title: gVal('adminAnnivS3TitleInp', cur.stage3.title),
+            subtitle: gVal('adminAnnivS3SubInp', cur.stage3.subtitle),
+            cards: adminDraftFlipCards.map((c, i) => ({
+                id: c.id || ('fc_' + (i + 1)),
+                icon: (c.icon || '✨').trim() || '✨',
+                front: (c.front || '').trim(),
+                back: (c.back || '').trim()
+            }))
+        },
+        stage4: {
+            enabled: gChk('adminAnnivS4Enabled', cur.stage4.enabled),
+            title: gVal('adminAnnivS4TitleInp', cur.stage4.title),
+            body: gVal('adminAnnivS4BodyInp', cur.stage4.body),
+            signature: gVal('adminAnnivS4SignInp', cur.stage4.signature),
+            skipBtnText: gVal('adminAnnivS4SkipBtnInp', cur.stage4.skipBtnText)
+        },
+        stage5: {
+            enabled: gChk('adminAnnivS5Enabled', cur.stage5.enabled),
+            title: gVal('adminAnnivS5TitleInp', cur.stage5.title),
+            subtitle: gVal('adminAnnivS5SubInp', cur.stage5.subtitle),
+            videoUrl: gVal('adminAnnivVideoUrlInp', cur.stage5.videoUrl).trim(),
+            allowDownload: gChk('adminAnnivAllowDlToggle', cur.stage5.allowDownload)
+        },
+        stage6: {
+            enabled: gChk('adminAnnivS6Enabled', cur.stage6.enabled),
+            title: gVal('adminAnnivS6TitleInp', cur.stage6.title),
+            subtitle: gVal('adminAnnivS6SubInp', cur.stage6.subtitle),
+            placeholder: gVal('adminAnnivS6PlaceholderInp', cur.stage6.placeholder),
+            submitBtnText: gVal('adminAnnivS6BtnInp', cur.stage6.submitBtnText),
+            thankYouTitle: gVal('adminAnnivS6ThanksTitleInp', cur.stage6.thankYouTitle),
+            closingNote: gVal('adminAnnivS6ClosingInp', cur.stage6.closingNote),
+            saveToMemories: gChk('adminAnnivSaveToMemoriesToggle', cur.stage6.saveToMemories)
+        }
+    };
+}
+
+window.adminSetAnnivMode = async function(mode) {
+    if (currentUser !== 'مهدی') return;
+    const labels = { off: 'بخش سالگرد خاموش شد', countdown: 'حالت شمارش معکوس فعال شد ⏳', live: 'سورپرایز سالگرد باز و فعال شد! 🎉' };
+    const nextAnniv = collectAdminAnniversaryForm(mode);
+    await saveAppSettingsPatch({ anniversary: nextAnniv }, labels[mode] || 'وضعیت ذخیره شد');
+    syncAdminAnniversaryControls(false);
+};
+
+window.adminSaveAllAnniversaryConfig = async function() {
+    if (currentUser !== 'مهدی') return;
+    const nextAnniv = collectAdminAnniversaryForm();
+    await saveAppSettingsPatch({ anniversary: nextAnniv }, 'تمام تنظیمات سالگرد ذخیره و زنده اعمال شد ✨');
+    syncAdminAnniversaryControls(true);
+};
+
+window.adminPreviewAnniversary = function() {
+    if (currentUser !== 'مهدی') return;
+    // اعمال لحظه‌ای فرم فعلی روی پیش‌نمایش بدون دست زدن به دیتابیس یا ردیاب پارمیس
+    appSettings.anniversary = mergeDefaultAnniversary(collectAdminAnniversaryForm());
+    openAnniversaryJourney(true);
+};
+
+window.adminClearAnnivVideo = async function() {
+    if (currentUser !== 'مهدی') return;
+    const inp = document.getElementById('adminAnnivVideoUrlInp');
+    if (inp) inp.value = '';
+    updateAdminAnnivVideoPreview('');
+    const nextAnniv = collectAdminAnniversaryForm();
+    nextAnniv.stage5.videoUrl = '';
+    await saveAppSettingsPatch({ anniversary: nextAnniv }, 'ویدیو از بخش سالگرد حذف شد');
+};
+
+window.adminResetAnnivTracker = async function() {
+    if (currentUser !== 'مهدی') return;
+    if (!confirm('آمار دیدن و یادگاری ثبت‌شده در ردیاب سالگرد ریست بشه؟')) return;
+    await saveAppSettingsPatch({
+        anniversaryTracker: {
+            openedAt: null,
+            maxStage: 0,
+            watchedVideo: false,
+            flippedCount: 0,
+            wishText: '',
+            wishAt: null
+        }
+    }, 'ردیاب سالگرد ریست شد 🔄');
+    syncAdminAnniversaryControls(false);
+};
+
+window.adminPublishAnnivVideoToInsta = async function() {
+    if (currentUser !== 'مهدی') return;
+    const videoUrl = (document.getElementById('adminAnnivVideoUrlInp')?.value || appSettings.anniversary.stage5.videoUrl || '').trim();
+    if (!videoUrl) {
+        showAdminToast('اول ویدیوی سالگرد رو آپلود کن!');
+        return;
+    }
+    const caption = document.getElementById('adminAnnivInstaCaptionInp')?.value.trim() || `ویدیوی سالگرد آشناییمون (${appSettings.anniversary.metDateLabel || '۷ دی'}) ✨`;
+    const shouldTurnOff = Boolean(document.getElementById('adminAnnivTurnOffAfterInsta')?.checked);
+    const btn = document.getElementById('adminMoveVideoToInstaBtn');
+    if (btn) btn.disabled = true;
+
+    try {
+        await getDb();
+        const newId = generateDocId('post');
+        const newRow = {
+            id: newId,
+            image_url: videoUrl,
+            media_items: [{ type: 'video', url: videoUrl }],
+            caption: caption,
+            author: currentUser,
+            date_string: getFullPersianDate(new Date()),
+            likes: [],
+            comments: [],
+            created_at: new Date().toISOString()
+        };
+        const { error } = await sb.from('insta_posts').insert(newRow);
+        if (error) throw error;
+
+        cachedInstaPosts.set(newId, mapInstaRow(newRow));
+        notifiedInstaIds.add(newId);
+        renderInstaFeedList();
+
+        if (shouldTurnOff) {
+            const nextAnniv = collectAdminAnniversaryForm('off');
+            await saveAppSettingsPatch({ anniversary: nextAnniv }, 'ویدیو رفت تو مینی‌اینستاگرام و بخش سالگرد خاموش شد 🎉');
+        } else {
+            showAdminToast('ویدیو با موفقیت تو مینی‌اینستاگرام منتشر شد 📸✨');
+        }
+    } catch (err) {
+        console.error(err);
+        showAdminToast('خطا در انتشار ویدیو در مینی‌اینستاگرام');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+};
+
+// اتصال ورودی آپلود مستقیم ویدیوی سالگرد به Cloudinary
+const adminAnnivVidInp = document.getElementById('adminAnnivVideoFileInp');
+if (adminAnnivVidInp) {
+    adminAnnivVidInp.addEventListener('change', async function(e) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const btn = document.getElementById('adminAnnivVideoUploadBtn');
+        const statusEl = document.getElementById('adminAnnivVideoUploadStatus');
+        if (btn) btn.disabled = true;
+        if (statusEl) statusEl.style.display = 'flex';
+        try {
+            const uploadedUrl = await uploadMediaToCloudinary(file, 'video');
+            if (!uploadedUrl) throw new Error('UPLOAD_FAILED');
+            const urlInp = document.getElementById('adminAnnivVideoUrlInp');
+            if (urlInp) urlInp.value = uploadedUrl;
+            updateAdminAnnivVideoPreview(uploadedUrl);
+            const nextAnniv = collectAdminAnniversaryForm();
+            nextAnniv.stage5.videoUrl = uploadedUrl;
+            await saveAppSettingsPatch({ anniversary: nextAnniv }, 'ویدیوی سالگرد آپلود و ذخیره شد 🎬✨');
+        } catch (err) {
+            console.error(err);
+            showAdminToast('خطا در آپلود ویدیو به کلودینری!');
+        } finally {
+            e.target.value = '';
+            if (btn) btn.disabled = false;
+            if (statusEl) statusEl.style.display = 'none';
+        }
+    });
+}
+
+const adminAnnivUrlInpEl = document.getElementById('adminAnnivVideoUrlInp');
+if (adminAnnivUrlInpEl) {
+    adminAnnivUrlInpEl.addEventListener('change', () => updateAdminAnnivVideoPreview(adminAnnivUrlInpEl.value));
+}
+
+
 function initApp() {
     if (appInitialized) return;
     appInitialized = true;
+    applyAppSettings(appSettings, { isInitial: true });
     updateSoundIcon();
     updateNotificationStatusUI();
     startRelationshipTimer();
     syncViewport();
+
+    // نمایش ورودی دنیای مدیریت مهدی فقط و فقط برای کاربر مهدی
+    if (currentUser === 'مهدی') {
+        ['mahdiAdminMenuItem', 'mahdiAdminMenuDivider', 'mahdiChatAdminMenuItem', 'mahdiChatAdminMenuDivider'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.style.display = '';
+        });
+    }
 
     if ('Notification' in window && Notification.permission === 'granted') {
         window.enablePushNotifications(true);
