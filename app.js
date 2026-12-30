@@ -1471,7 +1471,7 @@ function renderTodoCategoriesList() {
 }
 
 // ==================== ۳. سیستم نصب بومی (PWA)، آپدیت خودکار (OTA) و نوتیفیکیشن محلی — نسخه ۱۸ (Supabase) ====================
-const CURRENT_APP_VERSION = '24.0';
+const CURRENT_APP_VERSION = '25.5';
 let deferredInstallPrompt = window.__earlyInstallPrompt || null;
 let waitingServiceWorker = null;
 
@@ -1645,7 +1645,16 @@ async function dispatchLocalSystemNotification(title, body, tag = 'parmis-notif'
 }
 
 function initServiceWorkerAndOta() {
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    const isLocalDev = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    if ('serviceWorker' in navigator && isLocalDev) {
+        // در حالت تست محلی (VS Code Go Live) سرویس‌ورکر غیرفعال می‌شود تا تغییرات کد بلافاصله دیده شوند
+        navigator.serviceWorker.getRegistrations().then((regs) => {
+            regs.forEach(r => r.unregister().catch(() => {}));
+        }).catch(() => {});
+        updateNotificationStatusUI();
+        return;
+    }
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
         navigator.serviceWorker.register('./sw.js').then((reg) => {
             if (reg.waiting) {
                 waitingServiceWorker = reg.waiting;
@@ -3656,75 +3665,51 @@ const DEFAULT_APP_SETTINGS = {
         todo: true,
         study: true,
         world: true,
-        draw: true
+        draw: true,
+        virtualWorld: true
     },
     surprise: null,
-    anniversary: {
-        mode: 'off', // 'off' | 'countdown' | 'live'
-        metDateIso: '2025-12-28T00:00:00+03:30', // ۷ دی ۱۴۰۴
-        metDateLabel: '۷ دی ۱۴۰۴',
-        unlockAtIso: '2026-12-28T00:00:00+03:30', // ۷ دی ۱۴۰۵
-        teaserBadge: '✨ سالگرد آشنایی • ۷ دی',
-        countdownTitle: 'یه اتفاق قشنگ تو راهه...',
-        countdownSubtitle: 'تا باز شدن سورپرایز سالگرد آشناییمون یه کم صبر کن',
-        liveTitle: 'یک سال از آشناییمون گذشت! ✨',
-        liveSubtitle: 'یه سورپرایز اختصاصی برای ۷ دی برات آماده کردم',
-        ctaText: 'باز کردن سورپرایز سالگرد',
-        stage1: {
-            eyebrow: '۷ دی ۱۴۰۴ — ۷ دی ۱۴۰۵',
-            title: 'یک سال از روزی که دنیام قشنگ‌تر شد...',
-            subtitle: 'انگشتت رو ۲ ثانیه روی مهر طلایی نگه دار تا سورپرایز باز شه',
-            holdText: 'نگه دار...'
+    virtualWorld: {
+        visibleForParmis: false,
+        welcomeText: 'به دنیای مجازی ما خوش اومدی قشنگم ✨',
+        texts: {
+            cardTitle: 'دنیای مجازی',
+            cardSubtitle: 'موزه سفید و تراس دونفره‌مون',
+            cardBadge: '',
+            hudTitle: 'دنیای مجازی',
+            loaderTitle: 'دنیای مجازی ما',
+            loaderText: 'در حال چیدن تابلوهای موزه سفید...',
+            welcomeText: 'به دنیای مجازی ما خوش اومدی قشنگم ✨',
+            pedestalTitle: 'مدت باهم بودنمون ✨',
+            emptyFrameSubtitle: 'فضای خالی برای خاطره بعدی ما ✨',
+            terraceBtn: 'تراس ماه',
+            museumBtn: 'سالن موزه',
+            btnHug: 'بغل',
+            btnHoldHands: 'دست‌دردست',
+            btnReleaseHands: 'رها کردن',
+            btnKiss: 'بوس',
+            btnDance: 'رقص',
+            btnWave: 'سلام',
+            chatPlaceholder: 'یه چیزی بگو (بالای سر آواتارت میاد)...',
+            hugToast: 'بغل گرم دونفره 🫂✨',
+            kissToast: 'بوس عاشقانه 😘💙',
+            blownKissToast: 'یه بوس پروازی برات فرستادم 😘✨',
+            lanternTitle: 'فانوس آرزو زیر ماه',
+            lanternSub: 'یه آرزو یا جمله قشنگ بنویس و فانوست رو بفرست تو آسمون تراس ✨',
+            lanternPlaceholder: 'مثلاً: همیشه کنار هم بخندیم...',
+            lanternActionBtn: 'فانوس آرزو',
+            lanternSubmitBtn: 'رها کردن فانوس با هم',
+            lanternToast: 'فانوس آرزومون با هم رفت تو آسمون',
+            memoriesTitle: 'دفترچه خاطرات موزه',
+            mirrorTitle: 'آینه خاطرات ما',
+            rotatePhoneText: 'پارمیس جونم گوشیتو افقی کن خوشگلم',
+            benchSitText: 'نشستن روی نیمکت زیر ماه',
+            benchStandText: 'بلند شدن از نیمکت',
+            cameraHintText: 'برای چرخوندن دوربین صفحه رو بکش • برای دیدن تابلوها روشون بزن'
         },
-        stage2: {
-            enabled: true,
-            title: 'یه نگاه به سال اول آشناییمون',
-            subtitle: 'آمار واقعی تمام لحظه‌هایی که با هم ساختیم',
-            footerNote: 'اینا فقط عددن؛ بهترین اتفاق امسالم، خودِ تو بودی ✨'
-        },
-        stage3: {
-            enabled: true,
-            title: 'چند تا حرف کوچولو برای تو',
-            subtitle: 'روی هر کارت بزن تا برگرده و نوشته‌اش رو بخونی',
-            cards: [
-                { id: 'fc_1', icon: '🌙', front: 'اولین چیزی که ازت یادمه', back: 'از همون ۷ دی ۱۴۰۴ یه حس عجیب و قشنگ تو دلم افتاد که هنوز هر روز قوی‌تر میشه.' },
-                { id: 'fc_2', icon: '✨', front: 'قشنگ‌ترین اتفاق امسالم', back: 'تک‌تک حرف زدن‌هامون، خندیدن‌هامون و بودن تو کنارم، بهترین بخش کل این سال بود.' },
-                { id: 'fc_3', icon: '💫', front: 'چیزی که شاید ندونی', back: 'هر بار که اسمت رو صفحه گوشیم میاد، ناخودآگاه لبخند می‌زنم و کل خستگیم می‌ره.' },
-                { id: 'fc_4', icon: '👑', front: 'قول من برای سال دوم', back: 'قول میدم سال دوممون پر از خاطره‌های قشنگ‌تر، آرامش بیشتر و خنده‌های از ته دل باشه.' }
-            ]
-        },
-        stage4: {
-            enabled: true,
-            title: 'نامه سالگرد آشناییمون',
-            body: 'سلام قشنگ‌ترین اتفاق زندگیم...\n\nباورم نمیشه یک سال کامل از ۷ دی ۱۴۰۴ گذشت؛ روزی که همه چیز از یه آشنایی ساده شروع شد و تبدیل شد به قشنگ‌ترین بخش روزهام.\n\nممنونم که هستی، که می‌خندی، که با بودنت دنیا رو برام جای بهتری کردی. امیدوارم سال‌های سال کنار هم باشیم و هر سال همین روز رو قشنگ‌تر از قبل جشن بگیریم.',
-            signature: 'تا همیشه، مهدی',
-            skipBtnText: 'نمایش کامل متن'
-        },
-        stage5: {
-            enabled: true,
-            title: 'این ویدیو رو فقط برای تو ساختم',
-            subtitle: 'صداش رو زیاد کن و تا آخرش ببین ✨',
-            videoUrl: '',
-            allowDownload: true
-        },
-        stage6: {
-            enabled: true,
-            title: 'یه یادگاری برای سال دوممون',
-            subtitle: 'یه جمله یا آرزو برای سال جدید آشناییمون بنویس تا برای همیشه بمونه',
-            placeholder: 'حست یا آرزوت برای سال دوممون رو اینجا بنویس قشنگم...',
-            submitBtnText: 'ثبت یادگاری سال دوم',
-            thankYouTitle: 'یادگاریت برای همیشه ثبت شد ✨',
-            closingNote: 'سالگرد اول آشناییمون مبارک قشنگم... مرسی که تو دنیامی 💙',
-            saveToMemories: true
-        }
-    },
-    anniversaryTracker: {
-        openedAt: null,
-        maxStage: 0,
-        watchedVideo: false,
-        flippedCount: 0,
-        wishText: '',
-        wishAt: null
+        gallery: [],
+        lanterns: [],
+        outfits: {}
     }
 };
 
@@ -3773,87 +3758,35 @@ function mergeDefaultAppSettings(raw) {
             todo: src.visibleCards?.todo !== false,
             study: src.visibleCards?.study !== false,
             world: src.visibleCards?.world !== false,
-            draw: src.visibleCards?.draw !== false
+            draw: src.visibleCards?.draw !== false,
+            virtualWorld: src.visibleCards?.virtualWorld !== false
         },
         surprise: (src.surprise && typeof src.surprise === 'object') ? src.surprise : null,
-        anniversary: mergeDefaultAnniversary(src.anniversary),
-        anniversaryTracker: {
-            openedAt: src.anniversaryTracker?.openedAt || null,
-            maxStage: Number(src.anniversaryTracker?.maxStage || 0),
-            watchedVideo: Boolean(src.anniversaryTracker?.watchedVideo),
-            flippedCount: Number(src.anniversaryTracker?.flippedCount || 0),
-            wishText: src.anniversaryTracker?.wishText || '',
-            wishAt: src.anniversaryTracker?.wishAt || null
-        }
-    };
-}
-
-function mergeDefaultAnniversary(raw) {
-    const def = DEFAULT_APP_SETTINGS.anniversary;
-    const a = (raw && typeof raw === 'object') ? raw : {};
-    const validModes = ['off', 'countdown', 'live'];
-    const rawCards = Array.isArray(a.stage3?.cards)
-        ? a.stage3.cards.map((c, i) => ({
-            id: c?.id || ('fc_' + (i + 1)),
-            icon: c?.icon || '✨',
-            front: c?.front ?? '',
-            back: c?.back ?? ''
-        }))
-        : def.stage3.cards.map(c => ({ ...c }));
-
-    return {
-        mode: validModes.includes(a.mode) ? a.mode : def.mode,
-        metDateIso: a.metDateIso || def.metDateIso,
-        metDateLabel: a.metDateLabel || def.metDateLabel,
-        unlockAtIso: a.unlockAtIso || def.unlockAtIso,
-        teaserBadge: a.teaserBadge ?? def.teaserBadge,
-        countdownTitle: a.countdownTitle ?? def.countdownTitle,
-        countdownSubtitle: a.countdownSubtitle ?? def.countdownSubtitle,
-        liveTitle: a.liveTitle ?? def.liveTitle,
-        liveSubtitle: a.liveSubtitle ?? def.liveSubtitle,
-        ctaText: a.ctaText ?? def.ctaText,
-        stage1: {
-            eyebrow: a.stage1?.eyebrow ?? def.stage1.eyebrow,
-            title: a.stage1?.title ?? def.stage1.title,
-            subtitle: a.stage1?.subtitle ?? def.stage1.subtitle,
-            holdText: a.stage1?.holdText ?? def.stage1.holdText
-        },
-        stage2: {
-            enabled: a.stage2?.enabled !== false,
-            title: a.stage2?.title ?? def.stage2.title,
-            subtitle: a.stage2?.subtitle ?? def.stage2.subtitle,
-            footerNote: a.stage2?.footerNote ?? def.stage2.footerNote
-        },
-        stage3: {
-            enabled: a.stage3?.enabled !== false,
-            title: a.stage3?.title ?? def.stage3.title,
-            subtitle: a.stage3?.subtitle ?? def.stage3.subtitle,
-            cards: rawCards
-        },
-        stage4: {
-            enabled: a.stage4?.enabled !== false,
-            title: a.stage4?.title ?? def.stage4.title,
-            body: a.stage4?.body ?? def.stage4.body,
-            signature: a.stage4?.signature ?? def.stage4.signature,
-            skipBtnText: a.stage4?.skipBtnText ?? def.stage4.skipBtnText
-        },
-        stage5: {
-            enabled: a.stage5?.enabled !== false,
-            title: a.stage5?.title ?? def.stage5.title,
-            subtitle: a.stage5?.subtitle ?? def.stage5.subtitle,
-            videoUrl: a.stage5?.videoUrl ?? def.stage5.videoUrl,
-            allowDownload: a.stage5?.allowDownload !== false
-        },
-        stage6: {
-            enabled: a.stage6?.enabled !== false,
-            title: a.stage6?.title ?? def.stage6.title,
-            subtitle: a.stage6?.subtitle ?? def.stage6.subtitle,
-            placeholder: a.stage6?.placeholder ?? def.stage6.placeholder,
-            submitBtnText: a.stage6?.submitBtnText ?? def.stage6.submitBtnText,
-            thankYouTitle: a.stage6?.thankYouTitle ?? def.stage6.thankYouTitle,
-            closingNote: a.stage6?.closingNote ?? def.stage6.closingNote,
-            saveToMemories: a.stage6?.saveToMemories !== false
-        }
+        virtualWorld: (() => {
+            const defVw = DEFAULT_APP_SETTINGS.virtualWorld;
+            const rawVw = src.virtualWorld || {};
+            const rawT = (rawVw.texts && typeof rawVw.texts === 'object') ? rawVw.texts : {};
+            const mergedWelcome = (typeof rawT.welcomeText === 'string' && rawT.welcomeText.trim())
+                ? rawT.welcomeText.trim()
+                : ((typeof rawVw.welcomeText === 'string' && rawVw.welcomeText.trim())
+                    ? rawVw.welcomeText.trim()
+                    : defVw.welcomeText);
+            const mergedTexts = { ...defVw.texts };
+            Object.keys(defVw.texts).forEach(k => {
+                if (typeof rawT[k] === 'string') {
+                    mergedTexts[k] = (k === 'cardBadge') ? rawT[k].trim() : (rawT[k].trim() || defVw.texts[k]);
+                }
+            });
+            mergedTexts.welcomeText = mergedWelcome;
+            return {
+                visibleForParmis: Boolean(rawVw.visibleForParmis),
+                welcomeText: mergedWelcome,
+                texts: mergedTexts,
+                gallery: Array.isArray(rawVw.gallery) ? rawVw.gallery : [],
+                lanterns: Array.isArray(rawVw.lanterns) ? rawVw.lanterns : [],
+                outfits: (rawVw.outfits && typeof rawVw.outfits === 'object') ? rawVw.outfits : {}
+            };
+        })()
     };
 }
 
@@ -3887,7 +3820,6 @@ function renderAmbientSparkles(shouldShow) {
 function applyAppSettings(rawCfg, { isInitial = false } = {}) {
     appSettings = mergeDefaultAppSettings(rawCfg);
 
-    // ۱. اعمال تم زنده روی کل برنامه و نوار مرورگر
     document.documentElement.setAttribute('data-theme', appSettings.theme);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme && THEME_META_COLORS[appSettings.theme]) {
@@ -3898,16 +3830,13 @@ function applyAppSettings(rawCfg, { isInitial = false } = {}) {
         localStorage.setItem('parmis_app_settings_cache', JSON.stringify(appSettings));
     } catch (e) {}
 
-    // ۲. درخشش و ستاره‌های پس‌زمینه
     renderAmbientSparkles(appSettings.ambientEnabled || appSettings.theme === 'anniversary_gala');
 
-    // ۳. متن‌های سفارشی صفحه هوم
     const subEl = document.getElementById('homeGreetingSubtitle');
     if (subEl) subEl.textContent = appSettings.greetingSubtitle;
     const secLabelEl = document.getElementById('homeSectionLabel');
     if (secLabelEl) secLabelEl.textContent = appSettings.sectionLabel;
 
-    // ۴. بنر اطلاع‌رسانی بالای هوم
     const annEl = document.getElementById('homeAnnouncementBanner');
     const annTxt = document.getElementById('homeAnnouncementText');
     if (annEl && annTxt) {
@@ -3919,7 +3848,6 @@ function applyAppSettings(rawCfg, { isInitial = false } = {}) {
         }
     }
 
-    // ۵. کارت یادداشت روزانه پین‌شده
     const noteEl = document.getElementById('homeDailyNoteCard');
     const noteIconEl = document.getElementById('homeDailyNoteIcon');
     const noteTitleEl = document.getElementById('homeDailyNoteTitle');
@@ -3935,18 +3863,19 @@ function applyAppSettings(rawCfg, { isInitial = false } = {}) {
         }
     }
 
-    // ۶. نمایش یا مخفی‌سازی شمارنده و تک‌تک کارت‌های صفحه هوم
     const timerEl = document.getElementById('relationshipTimerWidget');
     if (timerEl) {
         timerEl.style.display = appSettings.showTimer ? '' : 'none';
     }
     document.querySelectorAll('.bento-grid .square-card[data-card]').forEach(cardEl => {
         const key = cardEl.dataset.card;
-        const isVisible = appSettings.visibleCards[key] !== false;
+        let isVisible = appSettings.visibleCards[key] !== false;
+        if (key === 'virtualWorld' && currentUser !== 'مهدی') {
+            isVisible = isVisible && Boolean(appSettings.virtualWorld?.visibleForParmis);
+        }
         cardEl.style.display = isVisible ? '' : 'none';
     });
 
-    // ۷. بررسی سورپرایز لحظه‌ای جدید (فقط یک‌بار برای هر شناسه سورپرایز نمایش داده شود)
     if (appSettings.surprise && appSettings.surprise.id && appSettings.surprise.message) {
         const seenId = localStorage.getItem('parmis_seen_surprise_id');
         const isMine = appSettings.surprise.sender === currentUser;
@@ -3956,13 +3885,28 @@ function applyAppSettings(rawCfg, { isInitial = false } = {}) {
         }
     }
 
-    // ۸. رندر کارت موقت سالگرد آشنایی روی صفحه هوم
-    renderHomeAnniversaryCard();
+    // بروزرسانی کامل متن‌ها و شمارنده کارت دنیای مجازی روی صفحه هوم
+    const vwTexts = appSettings.virtualWorld?.texts || DEFAULT_APP_SETTINGS.virtualWorld.texts;
+    const vwTitleEl = document.getElementById('homeVirtualWorldTitle');
+    if (vwTitleEl) vwTitleEl.textContent = vwTexts.cardTitle || 'دنیای مجازی';
+    const vwSubEl = document.getElementById('homeVirtualWorldSubtitle');
+    if (vwSubEl) vwSubEl.textContent = vwTexts.cardSubtitle || 'موزه سفید و تراس دونفره‌مون';
+    const vwCountEl = document.getElementById('homeVirtualWorldCount');
+    if (vwCountEl) {
+        const isHiddenForParmis = (currentUser === 'مهدی' && !appSettings.virtualWorld?.visibleForParmis);
+        if (isHiddenForParmis) {
+            vwCountEl.textContent = 'تست مهدی 🔒';
+        } else if (vwTexts.cardBadge && vwTexts.cardBadge.trim()) {
+            vwCountEl.textContent = vwTexts.cardBadge.trim();
+        } else {
+            const gLen = appSettings.virtualWorld?.gallery?.length || 0;
+            vwCountEl.textContent = gLen > 0 ? `${gLen} تابلو 3D` : 'جدید 3D';
+        }
+    }
 
-    // ۹. همگام‌سازی کنترل‌های دنیای مدیریت در صورت باز بودن
     if (document.getElementById('mahdiAdminWorld')?.classList.contains('active')) {
         syncAdminWorldControls();
-        syncAdminAnniversaryControls();
+        renderAdminVirtualWorldTab();
     }
 }
 
@@ -3987,7 +3931,6 @@ async function saveAppSettingsPatch(patchObj, toastMessage = 'تغییرات ب�
     if (currentUser !== 'مهدی') return false;
     try {
         await getDb();
-        // اعمال فوری محلی قبل از پاسخ سرور
         const nextLocal = mergeDefaultAppSettings({ ...appSettings, ...patchObj });
         applyAppSettings(nextLocal, { isInitial: false });
 
@@ -4080,7 +4023,6 @@ function showAdminToast(message) {
 }
 
 function syncAdminWorldControls() {
-    // ۱. تم فعال
     document.querySelectorAll('#adminThemesGrid .theme-choice-card').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.themeId === appSettings.theme);
     });
@@ -4094,7 +4036,6 @@ function syncAdminWorldControls() {
     const secInp = document.getElementById('adminSectionLabelInp');
     if (secInp && document.activeElement !== secInp) secInp.value = appSettings.sectionLabel || '';
 
-    // ۲. یادداشت روزانه
     const dnToggle = document.getElementById('adminDailyNoteToggle');
     if (dnToggle) dnToggle.checked = Boolean(appSettings.dailyNote.enabled);
 
@@ -4109,14 +4050,24 @@ function syncAdminWorldControls() {
     const dnText = document.getElementById('adminDailyNoteTextInp');
     if (dnText && document.activeElement !== dnText) dnText.value = appSettings.dailyNote.text || '';
 
-    // ۳. سوییچ کارت‌ها و شمارنده
     const timerToggle = document.getElementById('adminCardToggle-timer');
     if (timerToggle) timerToggle.checked = Boolean(appSettings.showTimer);
 
-    ['chat', 'insta', 'memories', 'todo', 'study', 'world', 'draw'].forEach(key => {
+    ['chat', 'insta', 'memories', 'todo', 'study', 'world', 'draw', 'virtualWorld'].forEach(key => {
         const el = document.getElementById(`adminCardToggle-${key}`);
         if (el) el.checked = appSettings.visibleCards[key] !== false;
     });
+    const vwParmisOn = Boolean(appSettings.virtualWorld?.visibleForParmis);
+    const vwParmisTab3 = document.getElementById('adminCardToggle-virtualWorldParmis');
+    if (vwParmisTab3) vwParmisTab3.checked = vwParmisOn;
+    const vwParmisTab5 = document.getElementById('adminVwParmisToggle');
+    if (vwParmisTab5) vwParmisTab5.checked = vwParmisOn;
+    const vwParmisDesc = document.getElementById('adminVwParmisStatusDesc');
+    if (vwParmisDesc) {
+        vwParmisDesc.textContent = vwParmisOn
+            ? 'روشن — پارمیس الان کارت دنیای مجازی رو می‌بینه ✨'
+            : 'خاموش — فعلاً فقط روی گوشی تو نمایش داده میشه (حالت تست)';
+    }
 
     const annToggle = document.getElementById('adminAnnounceToggle');
     if (annToggle) annToggle.checked = Boolean(appSettings.announcement.enabled);
@@ -4195,7 +4146,7 @@ window.openMahdiAdminWorld = function() {
     const world = document.getElementById('mahdiAdminWorld');
     if (!world) return;
     syncAdminWorldControls();
-    syncAdminAnniversaryControls(true);
+    renderAdminVirtualWorldTab();
     world.classList.add('active');
     world.setAttribute('aria-hidden', 'false');
     refreshAdminLiveStats();
@@ -4216,8 +4167,8 @@ window.switchAdminTab = function(tabName) {
     document.getElementById(`adminPane-${tabName}`)?.classList.add('active');
     if (tabName === 'stats') {
         refreshAdminLiveStats();
-    } else if (tabName === 'anniversary') {
-        syncAdminAnniversaryControls(false);
+    } else if (tabName === 'virtualWorld') {
+        renderAdminVirtualWorldTab();
     }
 };
 
@@ -4364,978 +4315,307 @@ window.adminResetDefaults = async function() {
 
 
 
+// ==================== ۷. مدیریت دنیای مجازی در پنل مهدی (آپلود تابلوهای موزه سفید + تنظیمات) ====================
+let adminVwPendingDataUrl = null;
 
-// ==================== ۷. موتور کامل سالگرد آشنایی (فاز ۳ — نسخه ۲۴.۰) ====================
-let annivCountdownInterval = null;
-let annivActiveStages = [];
-let annivCurrentStageIdx = 0;
-let annivIsPreviewMode = false;
-let annivFlippedSet = new Set();
-let annivLetterTimer = null;
-let annivLetterFullText = '';
-let annivHoldFrame = null;
-let annivHoldStart = 0;
-let annivHoldDone = false;
-let adminDraftFlipCards = [];
+function renderAdminVirtualWorldTab() {
+    const vw = appSettings.virtualWorld || DEFAULT_APP_SETTINGS.virtualWorld;
+    const gallery = Array.isArray(vw.gallery) ? vw.gallery : [];
+    const lanterns = Array.isArray(vw.lanterns) ? vw.lanterns : [];
 
-function toDatetimeLocalValue(isoStr) {
-    if (!isoStr) return '';
-    const d = new Date(isoStr);
-    if (isNaN(d.getTime())) return '';
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
+    const badgeEl = document.getElementById('adminVwCountBadge');
+    if (badgeEl) badgeEl.textContent = `${gallery.length} تابلو`;
 
-function fromDatetimeLocalValue(val, fallbackIso) {
-    if (!val) return fallbackIso;
-    const d = new Date(val);
-    if (isNaN(d.getTime())) return fallbackIso;
-    return d.toISOString();
-}
-
-function isAnniversaryCurrentlyUnlocked() {
-    const anniv = appSettings.anniversary;
-    if (!anniv) return false;
-    if (anniv.mode === 'live') return true;
-    if (anniv.mode === 'countdown') {
-        const targetMs = Date.parse(anniv.unlockAtIso || '');
-        if (!isNaN(targetMs) && Date.now() >= targetMs) {
-            return true;
-        }
-    }
-    return false;
-}
-
-function renderHomeAnniversaryCard() {
-    const cardEl = document.getElementById('homeAnniversaryCard');
-    if (!cardEl) return;
-    const anniv = appSettings.anniversary;
-
-    if (annivCountdownInterval) {
-        clearInterval(annivCountdownInterval);
-        annivCountdownInterval = null;
+    const vwParmisOn = Boolean(vw.visibleForParmis);
+    const vwParmisTab5 = document.getElementById('adminVwParmisToggle');
+    if (vwParmisTab5) vwParmisTab5.checked = vwParmisOn;
+    const vwParmisTab3 = document.getElementById('adminCardToggle-virtualWorldParmis');
+    if (vwParmisTab3) vwParmisTab3.checked = vwParmisOn;
+    const vwParmisDesc = document.getElementById('adminVwParmisStatusDesc');
+    if (vwParmisDesc) {
+        vwParmisDesc.textContent = vwParmisOn
+            ? 'روشن — پارمیس الان کارت دنیای مجازی رو می‌بینه ✨'
+            : 'خاموش — فعلاً فقط روی گوشی تو نمایش داده میشه (حالت تست)';
     }
 
-    if (!anniv || anniv.mode === 'off') {
-        cardEl.style.display = 'none';
-        return;
-    }
-
-    const badgeEl = document.getElementById('homeAnnivBadge');
-    const chipEl = document.getElementById('homeAnnivStatusChip');
-    const titleEl = document.getElementById('homeAnnivTitle');
-    const subEl = document.getElementById('homeAnnivSubtitle');
-    const cdRow = document.getElementById('homeAnnivCountdownRow');
-    const ctaRow = document.getElementById('homeAnnivCtaRow');
-    const ctaTxt = document.getElementById('homeAnnivCtaText');
-
-    const unlocked = isAnniversaryCurrentlyUnlocked();
-    cardEl.style.display = 'flex';
-    cardEl.classList.toggle('mode-live', unlocked);
-    if (badgeEl) badgeEl.textContent = anniv.teaserBadge || '✨ سالگرد آشنایی';
-
-    if (unlocked) {
-        if (chipEl) chipEl.textContent = 'باز شد! ✨';
-        if (titleEl) titleEl.textContent = anniv.liveTitle || 'سالگرد آشناییمون مبارک!';
-        if (subEl) subEl.textContent = anniv.liveSubtitle || '';
-        if (cdRow) cdRow.style.display = 'none';
-        if (ctaRow) ctaRow.style.display = 'flex';
-        if (ctaTxt) ctaTxt.textContent = anniv.ctaText || 'باز کردن سورپرایز سالگرد';
-    } else {
-        if (chipEl) chipEl.textContent = 'قفل شده 🔒';
-        if (titleEl) titleEl.textContent = anniv.countdownTitle || 'یه اتفاق قشنگ تو راهه...';
-        if (subEl) subEl.textContent = anniv.countdownSubtitle || '';
-        if (cdRow) cdRow.style.display = 'flex';
-        if (ctaRow) ctaRow.style.display = 'none';
-
-        const tickCd = () => {
-            const targetMs = Date.parse(anniv.unlockAtIso || '');
-            const diff = Math.max(0, (isNaN(targetMs) ? 0 : targetMs) - Date.now());
-            if (diff <= 0) {
-                renderHomeAnniversaryCard();
-                return;
-            }
-            const totalSec = Math.floor(diff / 1000);
-            const d = Math.floor(totalSec / 86400);
-            const rem = totalSec % 86400;
-            const h = Math.floor(rem / 3600);
-            const m = Math.floor((rem % 3600) / 60);
-            const s = rem % 60;
-            const dEl = document.getElementById('annivCdDays');
-            const hEl = document.getElementById('annivCdHours');
-            const mEl = document.getElementById('annivCdMins');
-            const sEl = document.getElementById('annivCdSecs');
-            if (dEl) dEl.textContent = String(d).padStart(2, '0');
-            if (hEl) hEl.textContent = String(h).padStart(2, '0');
-            if (mEl) mEl.textContent = String(m).padStart(2, '0');
-            if (sEl) sEl.textContent = String(s).padStart(2, '0');
-        };
-        tickCd();
-        annivCountdownInterval = setInterval(tickCd, 1000);
-    }
-}
-
-window.handleHomeAnniversaryClick = function() {
-    if (isAnniversaryCurrentlyUnlocked()) {
-        openAnniversaryJourney(false);
-    } else {
-        const card = document.getElementById('homeAnniversaryCard');
-        if (card) {
-            card.classList.remove('is-shake');
-            void card.offsetWidth;
-            card.classList.add('is-shake');
-        }
-        if (navigator.vibrate) navigator.vibrate([20, 30, 20]);
-    }
-};
-
-// ذخیره وضعیت پیشرفت پارمیس در کلید مجزای anniversaryTracker (بدون هیچ تداخلی با تنظیمات مهدی)
-async function updateAnniversaryTrackerPatch(partial) {
-    if (annivIsPreviewMode || currentUser === 'مهدی') return;
-    const nextTracker = {
-        ...appSettings.anniversaryTracker,
-        ...partial
+    const t = vw.texts || DEFAULT_APP_SETTINGS.virtualWorld.texts;
+    const vwFieldMap = {
+        adminVwCardTitleInp: t.cardTitle,
+        adminVwCardSubInp: t.cardSubtitle,
+        adminVwCardBadgeInp: t.cardBadge,
+        adminVwHudTitleInp: t.hudTitle,
+        adminVwLoaderTitleInp: t.loaderTitle,
+        adminVwLoaderTextInp: t.loaderText,
+        adminVwWelcomeInp: t.welcomeText || vw.welcomeText,
+        adminVwPedestalTitleInp: t.pedestalTitle,
+        adminVwEmptyFrameInp: t.emptyFrameSubtitle,
+        adminVwTerraceBtnInp: t.terraceBtn,
+        adminVwMuseumBtnInp: t.museumBtn,
+        adminVwBtnHugInp: t.btnHug,
+        adminVwBtnHoldInp: t.btnHoldHands,
+        adminVwBtnReleaseInp: t.btnReleaseHands,
+        adminVwBtnKissInp: t.btnKiss,
+        adminVwBtnDanceInp: t.btnDance,
+        adminVwBtnWaveInp: t.btnWave,
+        adminVwChatPhInp: t.chatPlaceholder,
+        adminVwHugToastInp: t.hugToast,
+        adminVwKissToastInp: t.kissToast,
+        adminVwBlownKissToastInp: t.blownKissToast,
+        adminVwLanternTitleInp: t.lanternTitle,
+        adminVwLanternSubInp: t.lanternSub,
+        adminVwLanternPhInp: t.lanternPlaceholder,
+        adminVwLanternActionInp: t.lanternActionBtn,
+        adminVwLanternSubmitInp: t.lanternSubmitBtn,
+        adminVwLanternToastInp: t.lanternToast,
+        adminVwMemTitleInp: t.memoriesTitle,
+        adminVwMirrorTitleInp: t.mirrorTitle,
+        adminVwRotatePromptInp: t.rotatePhoneText,
+        adminVwBenchSitInp: t.benchSitText,
+        adminVwBenchStandInp: t.benchStandText,
+        adminVwCameraHintInp: t.cameraHintText
     };
-    appSettings.anniversaryTracker = nextTracker;
-    try {
-        await getDb();
-        const { error } = await sb.rpc('merge_app_settings', {
-            p_id: 'global',
-            p_patch: { anniversaryTracker: nextTracker }
-        });
-        if (error && isMissingRpcError(error)) {
-            await sb.from('app_settings').upsert({
-                id: 'global',
-                config: appSettings,
-                updated_at: new Date().toISOString()
-            }, { onConflict: 'id' });
+    Object.entries(vwFieldMap).forEach(([elId, val]) => {
+        const el = document.getElementById(elId);
+        if (el && document.activeElement !== el) {
+            el.value = val ?? '';
         }
-    } catch (e) {
-        console.warn('anniversaryTracker update skipped:', e);
-    }
-}
-
-function launchAnnivGoldBurst(originX = null, originY = null, count = 28) {
-    const layer = document.getElementById('annivCelebrationParticles');
-    if (!layer) return;
-    const icons = ['✨', '🌟', '✦', '💫', '💛', '🌸'];
-    const cx = originX ?? (window.innerWidth / 2);
-    const cy = originY ?? (window.innerHeight * 0.45);
-    for (let i = 0; i < count; i++) {
-        const el = document.createElement('span');
-        el.className = 'anniv-burst-spark';
-        el.textContent = icons[Math.floor(Math.random() * icons.length)];
-        el.style.left = `${cx}px`;
-        el.style.top = `${cy}px`;
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
-        const dist = 70 + Math.random() * 190;
-        el.style.setProperty('--bx', `${Math.round(Math.cos(angle) * dist)}px`);
-        el.style.setProperty('--by', `${Math.round(Math.sin(angle) * dist - 40)}px`);
-        el.style.setProperty('--b-dur', `${1.4 + Math.random() * 1.1}s`);
-        layer.appendChild(el);
-        setTimeout(() => el.remove(), 2600);
-    }
-}
-
-function buildActiveAnniversaryStages(anniv) {
-    const list = ['unlock'];
-    if (anniv.stage2.enabled) list.push('wrapped');
-    if (anniv.stage3.enabled && anniv.stage3.cards.length > 0) list.push('cards');
-    if (anniv.stage4.enabled) list.push('letter');
-    if (anniv.stage5.enabled && (anniv.stage5.videoUrl || annivIsPreviewMode)) list.push('cinema');
-    if (anniv.stage6.enabled) list.push('wish');
-    return list;
-}
-
-function openAnniversaryJourney(isPreview = false) {
-    const overlay = document.getElementById('anniversaryJourneyOverlay');
-    if (!overlay) return;
-    const anniv = appSettings.anniversary;
-    annivIsPreviewMode = Boolean(isPreview);
-    annivActiveStages = buildActiveAnniversaryStages(anniv);
-    annivCurrentStageIdx = 0;
-    annivFlippedSet.clear();
-    annivHoldDone = false;
-
-    const previewPill = document.getElementById('annivPreviewPill');
-    if (previewPill) previewPill.style.display = annivIsPreviewMode ? 'inline-flex' : 'none';
-
-    populateAnniversaryContent(anniv);
-    setupAnnivHoldButton();
-
-    overlay.classList.add('active');
-    overlay.setAttribute('aria-hidden', 'false');
-    goToAnnivStageIndex(0);
-
-    if (!annivIsPreviewMode && currentUser !== 'مهدی') {
-        const patch = { maxStage: Math.max(1, appSettings.anniversaryTracker.maxStage || 0) };
-        if (!appSettings.anniversaryTracker.openedAt) {
-            patch.openedAt = new Date().toISOString();
-        }
-        updateAnniversaryTrackerPatch(patch);
-    }
-}
-
-window.closeAnniversaryJourney = function() {
-    clearInterval(annivLetterTimer);
-    cancelAnimationFrame(annivHoldFrame);
-    const vid = document.getElementById('annivCinemaVideo');
-    if (vid) vid.pause();
-    const overlay = document.getElementById('anniversaryJourneyOverlay');
-    if (overlay) {
-        overlay.classList.remove('active');
-        overlay.setAttribute('aria-hidden', 'true');
-    }
-};
-
-window.replayAnniversaryJourney = function() {
-    openAnniversaryJourney(annivIsPreviewMode);
-};
-
-function populateAnniversaryContent(anniv) {
-    // Stage 1
-    const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-    setTxt('annivS1Eyebrow', anniv.stage1.eyebrow || '');
-    setTxt('annivS1Title', anniv.stage1.title || '');
-    setTxt('annivS1Sub', anniv.stage1.subtitle || '');
-    setTxt('annivS1HoldText', anniv.stage1.holdText || 'نگه دار...');
-
-    // Stage 2 (Wrapped)
-    setTxt('annivMetLabelChip', `از ${anniv.metDateLabel || '۷ دی ۱۴۰۴'} تا امروز`);
-    setTxt('annivS2Title', anniv.stage2.title || '');
-    setTxt('annivS2Sub', anniv.stage2.subtitle || '');
-    setTxt('annivS2Footer', anniv.stage2.footerNote || '');
-    renderAnnivWrappedStats(anniv);
-
-    // Stage 3 (Flip Cards)
-    setTxt('annivS3Title', anniv.stage3.title || '');
-    setTxt('annivS3Sub', anniv.stage3.subtitle || '');
-    renderAnnivFlipCards(anniv.stage3.cards || []);
-
-    // Stage 4 (Letter)
-    setTxt('annivS4Title', anniv.stage4.title || '');
-    setTxt('annivS4Sign', anniv.stage4.signature || '');
-    setTxt('annivS4SkipBtnText', anniv.stage4.skipBtnText || 'نمایش کامل متن');
-    annivLetterFullText = anniv.stage4.body || '';
-
-    // Stage 5 (Cinema)
-    setTxt('annivS5Title', anniv.stage5.title || '');
-    setTxt('annivS5Sub', anniv.stage5.subtitle || '');
-    const vidEl = document.getElementById('annivCinemaVideo');
-    const noVidEl = document.getElementById('annivNoVideoNote');
-    const dlBtn = document.getElementById('annivDownloadVideoBtn');
-    const vUrl = (anniv.stage5.videoUrl || '').trim();
-    if (vidEl && noVidEl) {
-        if (vUrl) {
-            vidEl.src = vUrl;
-            vidEl.style.display = 'block';
-            noVidEl.style.display = 'none';
-            vidEl.onplay = () => {
-                updateAnniversaryTrackerPatch({ watchedVideo: true });
-            };
-        } else {
-            vidEl.removeAttribute('src');
-            vidEl.style.display = 'none';
-            noVidEl.style.display = 'flex';
-        }
-    }
-    if (dlBtn) {
-        if (vUrl && anniv.stage5.allowDownload) {
-            dlBtn.href = vUrl;
-            dlBtn.style.display = 'inline-flex';
-        } else {
-            dlBtn.style.display = 'none';
-        }
-    }
-
-    // Stage 6 (Year 2 Wish)
-    setTxt('annivS6Title', anniv.stage6.title || '');
-    setTxt('annivS6Sub', anniv.stage6.subtitle || '');
-    setTxt('annivS6BtnText', anniv.stage6.submitBtnText || 'ثبت یادگاری');
-    setTxt('annivS6ThanksTitle', anniv.stage6.thankYouTitle || 'ثبت شد قشنگم! ✨');
-    setTxt('annivS6Closing', anniv.stage6.closingNote || '');
-    const ta = document.getElementById('annivWishTextarea');
-    if (ta) {
-        ta.placeholder = anniv.stage6.placeholder || '';
-        ta.value = '';
-    }
-
-    const formBox = document.getElementById('annivWishFormBox');
-    const savedBox = document.getElementById('annivWishSavedBox');
-    const quoteEl = document.getElementById('annivWishSavedQuote');
-    const existingWish = (!annivIsPreviewMode && appSettings.anniversaryTracker?.wishText) ? appSettings.anniversaryTracker.wishText : '';
-    if (existingWish && formBox && savedBox && quoteEl) {
-        formBox.style.display = 'none';
-        quoteEl.textContent = existingWish;
-        savedBox.style.display = 'flex';
-    } else if (formBox && savedBox) {
-        formBox.style.display = 'flex';
-        savedBox.style.display = 'none';
-    }
-}
-
-function renderAnnivWrappedStats(anniv) {
-    const grid = document.getElementById('annivWrappedGrid');
-    if (!grid) return;
-
-    const metMs = Date.parse(anniv.metDateIso || '2025-12-28T00:00:00+03:30');
-    const diffMs = Math.max(0, Date.now() - (isNaN(metMs) ? Date.parse('2025-12-28T00:00:00+03:30') : metMs));
-    const metDays = Math.floor(diffMs / 86400000);
-    const metHours = Math.floor((diffMs % 86400000) / 3600000);
-
-    let totalMsgs = cachedMessages.size;
-    let mahdiMsgs = 0;
-    let parmisMsgs = 0;
-    let magicWordsCount = 0;
-    cachedMessages.forEach(m => {
-        if (m.sender === 'مهدی') mahdiMsgs++;
-        else if (m.sender === 'پارمیس') parmisMsgs++;
-        if (detectMagicKey(m.text)) magicWordsCount++;
     });
 
-    let totalLikes = 0;
-    cachedInstaPosts.forEach(p => { if (Array.isArray(p.likes)) totalLikes += p.likes.length; });
-
-    let todoTotal = 0;
-    let todoDone = 0;
-    cachedTodoCategories.forEach(c => {
-        const arr = Array.isArray(c.items) ? c.items : [];
-        todoTotal += arr.length;
-        todoDone += arr.filter(i => i.done).length;
-    });
-
-    const wM = cachedDrawStats ? (cachedDrawStats.wins_mahdi || 0) : 0;
-    const wP = cachedDrawStats ? (cachedDrawStats.wins_parmis || 0) : 0;
-
-    grid.innerHTML = `
-        <div class="anniv-wrap-card wide">
-            <span class="anniv-wrap-ic">🌙</span>
-            <strong class="anniv-wrap-val">${metDays} روز و ${metHours} ساعت</strong>
-            <span class="anniv-wrap-lbl">از اولین روز آشناییمون (${escapeHtml(anniv.metDateLabel || '۷ دی ۱۴۰۴')})</span>
-        </div>
-        <div class="anniv-wrap-card">
-            <span class="anniv-wrap-ic">💬</span>
-            <strong class="anniv-wrap-val">${totalMsgs}</strong>
-            <span class="anniv-wrap-lbl">پیام عاشقانه</span>
-            <span class="anniv-wrap-sub">مهدی ${mahdiMsgs} • پارمیس ${parmisMsgs}</span>
-        </div>
-        <div class="anniv-wrap-card">
-            <span class="anniv-wrap-ic">✨</span>
-            <strong class="anniv-wrap-val">${magicWordsCount}</strong>
-            <span class="anniv-wrap-lbl">کلمه جادویی</span>
-            <span class="anniv-wrap-sub">دوستت دارم و عاشقتم‌ها</span>
-        </div>
-        <div class="anniv-wrap-card">
-            <span class="anniv-wrap-ic">📸</span>
-            <strong class="anniv-wrap-val">${cachedInstaPosts.size}</strong>
-            <span class="anniv-wrap-lbl">پست مینی‌اینستا</span>
-            <span class="anniv-wrap-sub">${cachedMemories.size} خاطره • ${totalLikes} لایک</span>
-        </div>
-        <div class="anniv-wrap-card">
-            <span class="anniv-wrap-ic">🎨</span>
-            <strong class="anniv-wrap-val">${wM} : ${wP}</strong>
-            <span class="anniv-wrap-lbl">بازی نقاشیمون</span>
-            <span class="anniv-wrap-sub">${todoDone}/${todoTotal} کار انجام‌شده</span>
-        </div>
-    `;
-}
-
-function renderAnnivFlipCards(cards) {
-    const grid = document.getElementById('annivFlipCardsGrid');
-    const chip = document.getElementById('annivCardsProgressChip');
-    if (!grid) return;
-
-    const total = cards.length;
-    if (chip) chip.textContent = `۰ از ${total} کارت باز شده ✨`;
-
-    grid.innerHTML = cards.map((c, idx) => `
-        <div class="anniv-flip-card" data-card-idx="${idx}" onclick="toggleAnnivFlipCard(this, ${idx}, ${total})">
-            <div class="anniv-flip-inner">
-                <div class="anniv-flip-face anniv-flip-front">
-                    <span class="flip-ic">${escapeHtml(c.icon || '✨')}</span>
-                    <strong>${escapeHtml(c.front || '')}</strong>
-                    <small>لمس کن تا باز شه</small>
-                </div>
-                <div class="anniv-flip-face anniv-flip-back">
-                    <span class="flip-back-title">${escapeHtml(c.icon || '✨')} ${escapeHtml(c.front || '')}</span>
-                    <p>${escapeHtml(c.back || '')}</p>
-                </div>
-            </div>
-        </div>
-    `).join('');
-}
-
-window.toggleAnnivFlipCard = function(el, idx, total) {
-    if (!el) return;
-    el.classList.toggle('flipped');
-    if (el.classList.contains('flipped')) {
-        annivFlippedSet.add(idx);
-        if (navigator.vibrate) navigator.vibrate(20);
-        const chip = document.getElementById('annivCardsProgressChip');
-        if (chip) chip.textContent = `${annivFlippedSet.size} از ${total} کارت باز شده ✨`;
-        if (annivFlippedSet.size > (appSettings.anniversaryTracker.flippedCount || 0)) {
-            updateAnniversaryTrackerPatch({ flippedCount: annivFlippedSet.size });
-        }
-    }
-};
-
-function startAnnivLetterTyping() {
-    clearInterval(annivLetterTimer);
-    const bodyEl = document.getElementById('annivLetterTypedBody');
-    const signEl = document.getElementById('annivS4Sign');
-    const skipBtn = document.getElementById('annivSkipTypeBtn');
-    if (!bodyEl) return;
-
-    const fullText = annivLetterFullText || '';
-    bodyEl.textContent = '';
-    bodyEl.classList.add('typing');
-    if (signEl) signEl.style.opacity = '0';
-    if (skipBtn) skipBtn.style.display = fullText.length > 0 ? 'inline-flex' : 'none';
-
-    let i = 0;
-    annivLetterTimer = setInterval(() => {
-        i += 2;
-        if (i >= fullText.length) {
-            window.annivFinishLetterTyping();
-            return;
-        }
-        bodyEl.textContent = fullText.slice(0, i);
-    }, 34);
-}
-
-window.annivFinishLetterTyping = function() {
-    clearInterval(annivLetterTimer);
-    const bodyEl = document.getElementById('annivLetterTypedBody');
-    const signEl = document.getElementById('annivS4Sign');
-    const skipBtn = document.getElementById('annivSkipTypeBtn');
-    if (bodyEl) {
-        bodyEl.textContent = annivLetterFullText || '';
-        bodyEl.classList.remove('typing');
-    }
-    if (signEl) signEl.style.opacity = '1';
-    if (skipBtn) skipBtn.style.display = 'none';
-};
-
-function setupAnnivHoldButton() {
-    const btn = document.getElementById('annivHoldBtn');
-    const ring = document.getElementById('annivHoldRingFill');
-    if (!btn || !ring) return;
-
-    const CIRCUMFERENCE = 339.292;
-    const HOLD_DURATION_MS = 1750;
-    ring.style.strokeDashoffset = String(CIRCUMFERENCE);
-    btn.classList.remove('holding');
-
-    const startHold = (e) => {
-        if (annivHoldDone) return;
-        if (e && e.cancelable) e.preventDefault();
-        annivHoldStart = performance.now();
-        btn.classList.add('holding');
-        if (navigator.vibrate) navigator.vibrate(18);
-
-        const step = (now) => {
-            const pct = Math.min(1, (now - annivHoldStart) / HOLD_DURATION_MS);
-            ring.style.strokeDashoffset = String(CIRCUMFERENCE * (1 - pct));
-            if (pct >= 1) {
-                annivHoldDone = true;
-                btn.classList.remove('holding');
-                if (navigator.vibrate) navigator.vibrate([35, 50, 60]);
-                const rect = btn.getBoundingClientRect();
-                launchAnnivGoldBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 34);
-                setTimeout(() => {
-                    if (annivActiveStages.length > 1) {
-                        goToAnnivStageIndex(1);
-                    }
-                }, 420);
-                return;
-            }
-            annivHoldFrame = requestAnimationFrame(step);
-        };
-        cancelAnimationFrame(annivHoldFrame);
-        annivHoldFrame = requestAnimationFrame(step);
-    };
-
-    const cancelHold = () => {
-        if (annivHoldDone) return;
-        cancelAnimationFrame(annivHoldFrame);
-        btn.classList.remove('holding');
-        ring.style.strokeDashoffset = String(CIRCUMFERENCE);
-    };
-
-    btn.onmousedown = startHold;
-    btn.onmouseup = cancelHold;
-    btn.onmouseleave = cancelHold;
-    btn.ontouchstart = startHold;
-    btn.ontouchend = cancelHold;
-    btn.ontouchcancel = cancelHold;
-}
-
-function goToAnnivStageIndex(idx) {
-    if (idx < 0 || idx >= annivActiveStages.length) return;
-    clearInterval(annivLetterTimer);
-    const vid = document.getElementById('annivCinemaVideo');
-    if (vid && annivActiveStages[idx] !== 'cinema') vid.pause();
-
-    annivCurrentStageIdx = idx;
-    const stageKey = annivActiveStages[idx];
-
-    document.querySelectorAll('#anniversaryJourneyOverlay .anniv-stage').forEach(s => s.classList.remove('active'));
-    document.getElementById(`annivStage-${stageKey}`)?.classList.add('active');
-
-    // Progress bars
-    const progWrap = document.getElementById('annivProgressBars');
-    if (progWrap) {
-        progWrap.innerHTML = annivActiveStages.map((_, i) =>
-            `<span class="anniv-prog-seg ${i < idx ? 'done' : (i === idx ? 'active' : '')}"></span>`
-        ).join('');
-    }
-    const indEl = document.getElementById('annivStepIndicator');
-    if (indEl) indEl.textContent = `${idx + 1} از ${annivActiveStages.length}`;
-
-    // Bottom navigation
-    const navEl = document.getElementById('annivJourneyNav');
-    const prevBtn = document.getElementById('annivPrevBtn');
-    const nextBtn = document.getElementById('annivNextBtn');
-    const nextTxt = document.getElementById('annivNextBtnText');
-    if (navEl) {
-        navEl.style.display = (stageKey === 'unlock') ? 'none' : 'flex';
-    }
-    if (prevBtn) {
-        prevBtn.style.visibility = (idx <= 1) ? 'hidden' : 'visible';
-    }
-    if (nextBtn && nextTxt) {
-        const isLast = (idx === annivActiveStages.length - 1);
-        nextBtn.style.display = (isLast && stageKey === 'wish') ? 'none' : 'inline-flex';
-        nextTxt.textContent = isLast ? 'پایان و بازگشت ✨' : 'مرحله بعدی';
+    const lanternEl = document.getElementById('adminVwLanternCount');
+    if (lanternEl) {
+        lanternEl.textContent = `فانوس‌های آرزو در آسمان تراس: ${lanterns.length}`;
     }
 
-    if (stageKey === 'letter') {
-        startAnnivLetterTyping();
-    } else if (stageKey === 'wrapped') {
-        refreshAdminLiveStats().then(() => renderAnnivWrappedStats(appSettings.anniversary)).catch(() => {});
-    }
-
-    // ثبت پیشرفت مرحله در ردیاب زنده مهدی
-    const stageNum = idx + 1;
-    if (stageNum > (appSettings.anniversaryTracker.maxStage || 0)) {
-        updateAnniversaryTrackerPatch({ maxStage: stageNum });
-    }
-}
-
-window.annivNextStage = function() {
-    if (annivCurrentStageIdx < annivActiveStages.length - 1) {
-        goToAnnivStageIndex(annivCurrentStageIdx + 1);
-    } else {
-        closeAnniversaryJourney();
-    }
-};
-
-window.annivPrevStage = function() {
-    if (annivCurrentStageIdx > 1) {
-        goToAnnivStageIndex(annivCurrentStageIdx - 1);
-    }
-};
-
-window.submitAnniversaryWish = async function() {
-    const ta = document.getElementById('annivWishTextarea');
-    const btn = document.getElementById('annivWishSubmitBtn');
-    const text = ta ? ta.value.trim() : '';
-    if (!text) return;
-
-    if (btn) btn.disabled = true;
-    try {
-        if (!annivIsPreviewMode) {
-            await updateAnniversaryTrackerPatch({
-                wishText: text,
-                wishAt: new Date().toISOString(),
-                maxStage: annivActiveStages.length
-            });
-
-            if (appSettings.anniversary.stage6.saveToMemories) {
-                const newId = generateDocId('mem');
-                const newRow = {
-                    id: newId,
-                    title: `یادگاری سالگرد آشنایی (${appSettings.anniversary.metDateLabel || '۷ دی'}) ✨`,
-                    text: text,
-                    author: currentUser,
-                    date_string: getFullPersianDate(new Date()),
-                    edited: false,
-                    created_at: new Date().toISOString()
-                };
-                const { error } = await sb.from('memories').insert(newRow);
-                if (!error) {
-                    cachedMemories.set(newId, mapMemoryRow(newRow));
-                    renderMemoriesList();
-                }
-            }
-        }
-
-        const formBox = document.getElementById('annivWishFormBox');
-        const savedBox = document.getElementById('annivWishSavedBox');
-        const quoteEl = document.getElementById('annivWishSavedQuote');
-        if (quoteEl) quoteEl.textContent = text;
-        if (formBox) formBox.style.display = 'none';
-        if (savedBox) savedBox.style.display = 'flex';
-        launchAnnivGoldBurst(null, null, 36);
-        if (navigator.vibrate) navigator.vibrate([30, 50, 40]);
-    } catch (err) {
-        console.error(err);
-        alert('خطا در ثبت یادگاری.');
-    } finally {
-        if (btn) btn.disabled = false;
-    }
-};
-
-// ==================== کنترلر کامل تب ۵ دنیای مدیریت مهدی (سالگرد آشنایی) ====================
-function syncAdminAnniversaryControls(forceDraftReset = false) {
-    const anniv = appSettings.anniversary;
-    const tracker = appSettings.anniversaryTracker;
-
-    // ۱. وضعیت ۳ حالته
-    const modeLabels = { off: 'خاموش', countdown: 'شمارش معکوس', live: 'باز و فعال ✨' };
-    const badge = document.getElementById('adminAnnivModeBadge');
-    if (badge) badge.textContent = modeLabels[anniv.mode] || 'خاموش';
-    document.querySelectorAll('#adminAnnivModeSegment .admin-mode-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.mode === anniv.mode);
-    });
-
-    // ۲. ردیاب زنده پارمیس
-    const openedEl = document.getElementById('adminTrackerOpened');
-    if (openedEl) {
-        if (tracker.openedAt) {
-            const d = new Date(tracker.openedAt);
-            const tStr = isNaN(d.getTime()) ? 'باز کرده' : `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')} • ${getFullPersianDate(d)}`;
-            openedEl.textContent = tStr;
-        } else {
-            openedEl.textContent = 'هنوز باز نکرده';
-        }
-    }
-    const stageEl = document.getElementById('adminTrackerStage');
-    if (stageEl) stageEl.textContent = `${tracker.maxStage || 0} از ۶`;
-    const vidTrEl = document.getElementById('adminTrackerVideo');
-    if (vidTrEl) vidTrEl.textContent = tracker.watchedVideo ? 'تماشا کرده 🎬' : 'هنوز ندیده';
-    const cardsTrEl = document.getElementById('adminTrackerCards');
-    if (cardsTrEl) cardsTrEl.textContent = `${tracker.flippedCount || 0} کارت`;
-    const wishTrEl = document.getElementById('adminTrackerWishText');
-    if (wishTrEl) wishTrEl.textContent = tracker.wishText || 'هنوز یادگاری ثبت نشده...';
-
-    // ۳. پر کردن فیلدها (بدون مزاحمت هنگام تایپ فعال کاربر)
-    const setVal = (id, val) => {
-        const el = document.getElementById(id);
-        if (el && document.activeElement !== el) el.value = val ?? '';
-    };
-    const setChk = (id, val) => {
-        const el = document.getElementById(id);
-        if (el) el.checked = Boolean(val);
-    };
-
-    setVal('adminAnnivMetDateInp', toDatetimeLocalValue(anniv.metDateIso));
-    setVal('adminAnnivMetLabelInp', anniv.metDateLabel);
-    setVal('adminAnnivUnlockAtInp', toDatetimeLocalValue(anniv.unlockAtIso));
-    setVal('adminAnnivTeaserBadgeInp', anniv.teaserBadge);
-    setVal('adminAnnivCdTitleInp', anniv.countdownTitle);
-    setVal('adminAnnivCdSubInp', anniv.countdownSubtitle);
-    setVal('adminAnnivLiveTitleInp', anniv.liveTitle);
-    setVal('adminAnnivLiveSubInp', anniv.liveSubtitle);
-    setVal('adminAnnivCtaTextInp', anniv.ctaText);
-
-    setVal('adminAnnivS1EyebrowInp', anniv.stage1.eyebrow);
-    setVal('adminAnnivS1TitleInp', anniv.stage1.title);
-    setVal('adminAnnivS1SubInp', anniv.stage1.subtitle);
-    setVal('adminAnnivS1HoldTextInp', anniv.stage1.holdText);
-
-    setChk('adminAnnivS2Enabled', anniv.stage2.enabled);
-    setVal('adminAnnivS2TitleInp', anniv.stage2.title);
-    setVal('adminAnnivS2SubInp', anniv.stage2.subtitle);
-    setVal('adminAnnivS2FooterInp', anniv.stage2.footerNote);
-
-    setChk('adminAnnivS3Enabled', anniv.stage3.enabled);
-    setVal('adminAnnivS3TitleInp', anniv.stage3.title);
-    setVal('adminAnnivS3SubInp', anniv.stage3.subtitle);
-    if (forceDraftReset || adminDraftFlipCards.length === 0) {
-        adminDraftFlipCards = (anniv.stage3.cards || []).map(c => ({ ...c }));
-        renderAdminFlipCardsEditor();
-    }
-
-    setChk('adminAnnivS4Enabled', anniv.stage4.enabled);
-    setVal('adminAnnivS4TitleInp', anniv.stage4.title);
-    setVal('adminAnnivS4BodyInp', anniv.stage4.body);
-    setVal('adminAnnivS4SignInp', anniv.stage4.signature);
-    setVal('adminAnnivS4SkipBtnInp', anniv.stage4.skipBtnText);
-
-    setChk('adminAnnivS5Enabled', anniv.stage5.enabled);
-    setVal('adminAnnivS5TitleInp', anniv.stage5.title);
-    setVal('adminAnnivS5SubInp', anniv.stage5.subtitle);
-    setVal('adminAnnivVideoUrlInp', anniv.stage5.videoUrl);
-    setChk('adminAnnivAllowDlToggle', anniv.stage5.allowDownload);
-    updateAdminAnnivVideoPreview(anniv.stage5.videoUrl);
-
-    setChk('adminAnnivS6Enabled', anniv.stage6.enabled);
-    setVal('adminAnnivS6TitleInp', anniv.stage6.title);
-    setVal('adminAnnivS6SubInp', anniv.stage6.subtitle);
-    setVal('adminAnnivS6PlaceholderInp', anniv.stage6.placeholder);
-    setVal('adminAnnivS6BtnInp', anniv.stage6.submitBtnText);
-    setVal('adminAnnivS6ThanksTitleInp', anniv.stage6.thankYouTitle);
-    setVal('adminAnnivS6ClosingInp', anniv.stage6.closingNote);
-    setChk('adminAnnivSaveToMemoriesToggle', anniv.stage6.saveToMemories);
-}
-
-function renderAdminFlipCardsEditor() {
-    const listEl = document.getElementById('adminAnnivCardsEditorList');
+    const listEl = document.getElementById('adminVwGalleryList');
     if (!listEl) return;
-    if (adminDraftFlipCards.length === 0) {
-        listEl.innerHTML = `<div style="font-size: 12px; color: #9e9482; text-align: center; padding: 8px;">کارتی وجود نداره — روی «افزودن کارت جدید» بزن.</div>`;
+
+    if (gallery.length === 0) {
+        listEl.innerHTML = `<div class="admin-vw-empty">هنوز هیچ تابلویی روی دیوارهای موزه نصب نشده — از کادر بالا اولین عکستون رو آپلود کن ✨</div>`;
         return;
     }
-    listEl.innerHTML = adminDraftFlipCards.map((c, idx) => `
-        <div class="admin-flip-editor-item">
-            <div class="admin-flip-editor-top">
-                <input type="text" class="admin-input admin-flip-icon-inp" value="${escapeHtml(c.icon || '✨')}" oninput="adminUpdateFlipCardField(${idx}, 'icon', this.value)" title="ایموجی کارت">
-                <input type="text" class="admin-input" value="${escapeHtml(c.front || '')}" placeholder="تیتر روی کارت..." oninput="adminUpdateFlipCardField(${idx}, 'front', this.value)">
-                <button type="button" class="admin-mini-reset-btn danger" onclick="adminDeleteAnnivFlipCard(${idx})" title="حذف کارت">
+
+    listEl.innerHTML = gallery.map((item, idx) => `
+        <div class="admin-vw-item">
+            <img class="admin-vw-thumb" src="${escapeHtml(item.url || '')}" alt="Artwork" loading="lazy">
+            <div class="admin-vw-item-info">
+                <strong>${idx + 1}. ${escapeHtml(item.title || 'بدون عنوان')}</strong>
+                <small>${escapeHtml(item.caption || item.date || 'ثبت‌شده روی دیوار موزه')}</small>
+            </div>
+            <div class="admin-vw-item-actions">
+                <button type="button" class="admin-vw-icon-btn" title="انتقال به جلو" onclick="adminMoveVirtualWorldPhoto(${idx}, -1)" ${idx === 0 ? 'disabled style="opacity:0.35;"' : ''}>
+                    <i class="fa-solid fa-arrow-up"></i>
+                </button>
+                <button type="button" class="admin-vw-icon-btn" title="انتقال به عقب" onclick="adminMoveVirtualWorldPhoto(${idx}, 1)" ${idx === gallery.length - 1 ? 'disabled style="opacity:0.35;"' : ''}>
+                    <i class="fa-solid fa-arrow-down"></i>
+                </button>
+                <button type="button" class="admin-vw-icon-btn danger" title="حذف تابلو" onclick="adminDeleteVirtualWorldPhoto('${escapeHtml(item.id)}')">
                     <i class="fa-regular fa-trash-can"></i>
                 </button>
             </div>
-            <textarea class="admin-textarea" rows="2" placeholder="متن پشت کارت وقتی پارمیس روش زد..." oninput="adminUpdateFlipCardField(${idx}, 'back', this.value)">${escapeHtml(c.back || '')}</textarea>
         </div>
     `).join('');
 }
 
-window.adminUpdateFlipCardField = function(idx, field, val) {
-    if (!adminDraftFlipCards[idx]) return;
-    adminDraftFlipCards[idx][field] = val;
-};
-
-window.adminAddAnnivFlipCard = function() {
-    adminDraftFlipCards.push({
-        id: 'fc_' + Date.now(),
-        icon: '✨',
-        front: 'تیتر کارت جدید',
-        back: ''
+const adminVwFileInpEl = document.getElementById('adminVwPhotoFileInp');
+if (adminVwFileInpEl) {
+    adminVwFileInpEl.addEventListener('change', async function(e) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+            const dataUrl = await compressImageForInsta(file, 1024, 0.84);
+            adminVwPendingDataUrl = dataUrl;
+            const prevImg = document.getElementById('adminVwPreviewImg');
+            const ph = document.getElementById('adminVwPickerPlaceholder');
+            if (prevImg) {
+                prevImg.src = dataUrl;
+                prevImg.style.display = 'block';
+            }
+            if (ph) ph.style.display = 'none';
+        } catch (err) {
+            console.error(err);
+            showAdminToast('خطا در خواندن عکس');
+        }
+        e.target.value = '';
     });
-    renderAdminFlipCardsEditor();
-};
-
-window.adminDeleteAnnivFlipCard = function(idx) {
-    adminDraftFlipCards.splice(idx, 1);
-    renderAdminFlipCardsEditor();
-};
-
-function updateAdminAnnivVideoPreview(url) {
-    const wrap = document.getElementById('adminAnnivVideoPreviewWrap');
-    const vid = document.getElementById('adminAnnivVideoPreview');
-    if (!wrap || !vid) return;
-    const clean = (url || '').trim();
-    if (clean) {
-        if (vid.src !== clean) vid.src = clean;
-        wrap.style.display = 'flex';
-    } else {
-        vid.removeAttribute('src');
-        wrap.style.display = 'none';
-    }
 }
 
-function collectAdminAnniversaryForm(modeOverride = null) {
-    const cur = appSettings.anniversary;
-    const gVal = (id, fb) => {
-        const el = document.getElementById(id);
-        return el ? el.value : fb;
-    };
-    const gChk = (id, fb) => {
-        const el = document.getElementById(id);
-        return el ? Boolean(el.checked) : fb;
-    };
-
-    return {
-        mode: modeOverride || cur.mode,
-        metDateIso: fromDatetimeLocalValue(gVal('adminAnnivMetDateInp', ''), cur.metDateIso),
-        metDateLabel: gVal('adminAnnivMetLabelInp', cur.metDateLabel).trim() || cur.metDateLabel,
-        unlockAtIso: fromDatetimeLocalValue(gVal('adminAnnivUnlockAtInp', ''), cur.unlockAtIso),
-        teaserBadge: gVal('adminAnnivTeaserBadgeInp', cur.teaserBadge),
-        countdownTitle: gVal('adminAnnivCdTitleInp', cur.countdownTitle),
-        countdownSubtitle: gVal('adminAnnivCdSubInp', cur.countdownSubtitle),
-        liveTitle: gVal('adminAnnivLiveTitleInp', cur.liveTitle),
-        liveSubtitle: gVal('adminAnnivLiveSubInp', cur.liveSubtitle),
-        ctaText: gVal('adminAnnivCtaTextInp', cur.ctaText),
-        stage1: {
-            eyebrow: gVal('adminAnnivS1EyebrowInp', cur.stage1.eyebrow),
-            title: gVal('adminAnnivS1TitleInp', cur.stage1.title),
-            subtitle: gVal('adminAnnivS1SubInp', cur.stage1.subtitle),
-            holdText: gVal('adminAnnivS1HoldTextInp', cur.stage1.holdText)
-        },
-        stage2: {
-            enabled: gChk('adminAnnivS2Enabled', cur.stage2.enabled),
-            title: gVal('adminAnnivS2TitleInp', cur.stage2.title),
-            subtitle: gVal('adminAnnivS2SubInp', cur.stage2.subtitle),
-            footerNote: gVal('adminAnnivS2FooterInp', cur.stage2.footerNote)
-        },
-        stage3: {
-            enabled: gChk('adminAnnivS3Enabled', cur.stage3.enabled),
-            title: gVal('adminAnnivS3TitleInp', cur.stage3.title),
-            subtitle: gVal('adminAnnivS3SubInp', cur.stage3.subtitle),
-            cards: adminDraftFlipCards.map((c, i) => ({
-                id: c.id || ('fc_' + (i + 1)),
-                icon: (c.icon || '✨').trim() || '✨',
-                front: (c.front || '').trim(),
-                back: (c.back || '').trim()
-            }))
-        },
-        stage4: {
-            enabled: gChk('adminAnnivS4Enabled', cur.stage4.enabled),
-            title: gVal('adminAnnivS4TitleInp', cur.stage4.title),
-            body: gVal('adminAnnivS4BodyInp', cur.stage4.body),
-            signature: gVal('adminAnnivS4SignInp', cur.stage4.signature),
-            skipBtnText: gVal('adminAnnivS4SkipBtnInp', cur.stage4.skipBtnText)
-        },
-        stage5: {
-            enabled: gChk('adminAnnivS5Enabled', cur.stage5.enabled),
-            title: gVal('adminAnnivS5TitleInp', cur.stage5.title),
-            subtitle: gVal('adminAnnivS5SubInp', cur.stage5.subtitle),
-            videoUrl: gVal('adminAnnivVideoUrlInp', cur.stage5.videoUrl).trim(),
-            allowDownload: gChk('adminAnnivAllowDlToggle', cur.stage5.allowDownload)
-        },
-        stage6: {
-            enabled: gChk('adminAnnivS6Enabled', cur.stage6.enabled),
-            title: gVal('adminAnnivS6TitleInp', cur.stage6.title),
-            subtitle: gVal('adminAnnivS6SubInp', cur.stage6.subtitle),
-            placeholder: gVal('adminAnnivS6PlaceholderInp', cur.stage6.placeholder),
-            submitBtnText: gVal('adminAnnivS6BtnInp', cur.stage6.submitBtnText),
-            thankYouTitle: gVal('adminAnnivS6ThanksTitleInp', cur.stage6.thankYouTitle),
-            closingNote: gVal('adminAnnivS6ClosingInp', cur.stage6.closingNote),
-            saveToMemories: gChk('adminAnnivSaveToMemoriesToggle', cur.stage6.saveToMemories)
-        }
-    };
-}
-
-window.adminSetAnnivMode = async function(mode) {
+window.adminAddVirtualWorldPhoto = async function() {
     if (currentUser !== 'مهدی') return;
-    const labels = { off: 'بخش سالگرد خاموش شد', countdown: 'حالت شمارش معکوس فعال شد ⏳', live: 'سورپرایز سالگرد باز و فعال شد! 🎉' };
-    const nextAnniv = collectAdminAnniversaryForm(mode);
-    await saveAppSettingsPatch({ anniversary: nextAnniv }, labels[mode] || 'وضعیت ذخیره شد');
-    syncAdminAnniversaryControls(false);
-};
-
-window.adminSaveAllAnniversaryConfig = async function() {
-    if (currentUser !== 'مهدی') return;
-    const nextAnniv = collectAdminAnniversaryForm();
-    await saveAppSettingsPatch({ anniversary: nextAnniv }, 'تمام تنظیمات سالگرد ذخیره و زنده اعمال شد ✨');
-    syncAdminAnniversaryControls(true);
-};
-
-window.adminPreviewAnniversary = function() {
-    if (currentUser !== 'مهدی') return;
-    // اعمال لحظه‌ای فرم فعلی روی پیش‌نمایش بدون دست زدن به دیتابیس یا ردیاب پارمیس
-    appSettings.anniversary = mergeDefaultAnniversary(collectAdminAnniversaryForm());
-    openAnniversaryJourney(true);
-};
-
-window.adminClearAnnivVideo = async function() {
-    if (currentUser !== 'مهدی') return;
-    const inp = document.getElementById('adminAnnivVideoUrlInp');
-    if (inp) inp.value = '';
-    updateAdminAnnivVideoPreview('');
-    const nextAnniv = collectAdminAnniversaryForm();
-    nextAnniv.stage5.videoUrl = '';
-    await saveAppSettingsPatch({ anniversary: nextAnniv }, 'ویدیو از بخش سالگرد حذف شد');
-};
-
-window.adminResetAnnivTracker = async function() {
-    if (currentUser !== 'مهدی') return;
-    if (!confirm('آمار دیدن و یادگاری ثبت‌شده در ردیاب سالگرد ریست بشه؟')) return;
-    await saveAppSettingsPatch({
-        anniversaryTracker: {
-            openedAt: null,
-            maxStage: 0,
-            watchedVideo: false,
-            flippedCount: 0,
-            wishText: '',
-            wishAt: null
-        }
-    }, 'ردیاب سالگرد ریست شد 🔄');
-    syncAdminAnniversaryControls(false);
-};
-
-window.adminPublishAnnivVideoToInsta = async function() {
-    if (currentUser !== 'مهدی') return;
-    const videoUrl = (document.getElementById('adminAnnivVideoUrlInp')?.value || appSettings.anniversary.stage5.videoUrl || '').trim();
-    if (!videoUrl) {
-        showAdminToast('اول ویدیوی سالگرد رو آپلود کن!');
+    if (!adminVwPendingDataUrl) {
+        showAdminToast('اول یه عکس از گالری انتخاب کن!');
         return;
     }
-    const caption = document.getElementById('adminAnnivInstaCaptionInp')?.value.trim() || `ویدیوی سالگرد آشناییمون (${appSettings.anniversary.metDateLabel || '۷ دی'}) ✨`;
-    const shouldTurnOff = Boolean(document.getElementById('adminAnnivTurnOffAfterInsta')?.checked);
-    const btn = document.getElementById('adminMoveVideoToInstaBtn');
+
+    const titleInp = document.getElementById('adminVwTitleInp');
+    const capInp = document.getElementById('adminVwCaptionInp');
+    const dateInp = document.getElementById('adminVwDateInp');
+    const btn = document.getElementById('adminVwAddPhotoBtn');
+    const statusEl = document.getElementById('adminVwUploadStatus');
+
+    const title = titleInp ? titleInp.value.trim() : '';
+    const caption = capInp ? capInp.value.trim() : '';
+    const dateLabel = dateInp ? dateInp.value.trim() : '';
+
     if (btn) btn.disabled = true;
+    if (statusEl) statusEl.style.display = 'flex';
 
     try {
-        await getDb();
-        const newId = generateDocId('post');
-        const newRow = {
-            id: newId,
-            image_url: videoUrl,
-            media_items: [{ type: 'video', url: videoUrl }],
-            caption: caption,
-            author: currentUser,
-            date_string: getFullPersianDate(new Date()),
-            likes: [],
-            comments: [],
-            created_at: new Date().toISOString()
-        };
-        const { error } = await sb.from('insta_posts').insert(newRow);
-        if (error) throw error;
+        // اولویت اول Cloudinary (به دلیل پشتیبانی ۱۰۰٪ از CORS در تکسچر سه‌بعدی WebGL)
+        let uploadedUrl = await uploadMediaToCloudinary(adminVwPendingDataUrl, 'image');
+        if (!uploadedUrl) {
+            uploadedUrl = await uploadBase64ToImgBB(adminVwPendingDataUrl);
+        }
+        if (!uploadedUrl) {
+            uploadedUrl = adminVwPendingDataUrl;
+        }
 
-        cachedInstaPosts.set(newId, mapInstaRow(newRow));
-        notifiedInstaIds.add(newId);
-        renderInstaFeedList();
+        const curVw = appSettings.virtualWorld || DEFAULT_APP_SETTINGS.virtualWorld;
+        const nextGallery = [
+            ...(Array.isArray(curVw.gallery) ? curVw.gallery : []),
+            {
+                id: generateDocId('vw'),
+                url: uploadedUrl,
+                title: title || `تابلوی ${(curVw.gallery?.length || 0) + 1}`,
+                caption: caption,
+                date: dateLabel || getFullPersianDate(new Date()),
+                addedAt: new Date().toISOString()
+            }
+        ];
 
-        if (shouldTurnOff) {
-            const nextAnniv = collectAdminAnniversaryForm('off');
-            await saveAppSettingsPatch({ anniversary: nextAnniv }, 'ویدیو رفت تو مینی‌اینستاگرام و بخش سالگرد خاموش شد 🎉');
-        } else {
-            showAdminToast('ویدیو با موفقیت تو مینی‌اینستاگرام منتشر شد 📸✨');
+        const ok = await saveAppSettingsPatch({
+            virtualWorld: { ...curVw, gallery: nextGallery }
+        }, 'تابلو با موفقیت روی دیوار موزه نصب شد 🖼️✨');
+
+        if (ok) {
+            adminVwPendingDataUrl = null;
+            if (titleInp) titleInp.value = '';
+            if (capInp) capInp.value = '';
+            if (dateInp) dateInp.value = '';
+            const prevImg = document.getElementById('adminVwPreviewImg');
+            const ph = document.getElementById('adminVwPickerPlaceholder');
+            if (prevImg) { prevImg.src = ''; prevImg.style.display = 'none'; }
+            if (ph) ph.style.display = 'flex';
+            renderAdminVirtualWorldTab();
         }
     } catch (err) {
         console.error(err);
-        showAdminToast('خطا در انتشار ویدیو در مینی‌اینستاگرام');
+        showAdminToast('خطا در آپلود عکس موزه');
     } finally {
         if (btn) btn.disabled = false;
+        if (statusEl) statusEl.style.display = 'none';
     }
 };
 
-// اتصال ورودی آپلود مستقیم ویدیوی سالگرد به Cloudinary
-const adminAnnivVidInp = document.getElementById('adminAnnivVideoFileInp');
-if (adminAnnivVidInp) {
-    adminAnnivVidInp.addEventListener('change', async function(e) {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const btn = document.getElementById('adminAnnivVideoUploadBtn');
-        const statusEl = document.getElementById('adminAnnivVideoUploadStatus');
-        if (btn) btn.disabled = true;
-        if (statusEl) statusEl.style.display = 'flex';
-        try {
-            const uploadedUrl = await uploadMediaToCloudinary(file, 'video');
-            if (!uploadedUrl) throw new Error('UPLOAD_FAILED');
-            const urlInp = document.getElementById('adminAnnivVideoUrlInp');
-            if (urlInp) urlInp.value = uploadedUrl;
-            updateAdminAnnivVideoPreview(uploadedUrl);
-            const nextAnniv = collectAdminAnniversaryForm();
-            nextAnniv.stage5.videoUrl = uploadedUrl;
-            await saveAppSettingsPatch({ anniversary: nextAnniv }, 'ویدیوی سالگرد آپلود و ذخیره شد 🎬✨');
-        } catch (err) {
-            console.error(err);
-            showAdminToast('خطا در آپلود ویدیو به کلودینری!');
-        } finally {
-            e.target.value = '';
-            if (btn) btn.disabled = false;
-            if (statusEl) statusEl.style.display = 'none';
-        }
-    });
-}
+window.adminDeleteVirtualWorldPhoto = async function(photoId) {
+    if (currentUser !== 'مهدی') return;
+    if (!confirm('این تابلو از روی دیوار موزه برداشته بشه؟')) return;
+    const curVw = appSettings.virtualWorld || DEFAULT_APP_SETTINGS.virtualWorld;
+    const nextGallery = (curVw.gallery || []).filter(item => item.id !== photoId);
+    await saveAppSettingsPatch({
+        virtualWorld: { ...curVw, gallery: nextGallery }
+    }, 'تابلو از دیوار موزه حذف شد');
+    renderAdminVirtualWorldTab();
+};
 
-const adminAnnivUrlInpEl = document.getElementById('adminAnnivVideoUrlInp');
-if (adminAnnivUrlInpEl) {
-    adminAnnivUrlInpEl.addEventListener('change', () => updateAdminAnnivVideoPreview(adminAnnivUrlInpEl.value));
-}
+window.adminMoveVirtualWorldPhoto = async function(index, dir) {
+    if (currentUser !== 'مهدی') return;
+    const curVw = appSettings.virtualWorld || DEFAULT_APP_SETTINGS.virtualWorld;
+    const arr = [...(curVw.gallery || [])];
+    const target = index + dir;
+    if (target < 0 || target >= arr.length) return;
+    [arr[index], arr[target]] = [arr[target], arr[index]];
+    await saveAppSettingsPatch({
+        virtualWorld: { ...curVw, gallery: arr }
+    }, 'ترتیب تابلوهای موزه به‌روز شد');
+    renderAdminVirtualWorldTab();
+};
+
+window.adminSaveVirtualWorldSettings = async function() {
+    if (currentUser !== 'مهدی') return;
+    const defT = DEFAULT_APP_SETTINGS.virtualWorld.texts;
+    const curVw = appSettings.virtualWorld || DEFAULT_APP_SETTINGS.virtualWorld;
+    const gVal = (id, fb, allowEmpty = false) => {
+        const el = document.getElementById(id);
+        if (!el) return fb;
+        const v = el.value.trim();
+        return allowEmpty ? v : (v || fb);
+    };
+
+    const nextTexts = {
+        cardTitle: gVal('adminVwCardTitleInp', defT.cardTitle),
+        cardSubtitle: gVal('adminVwCardSubInp', defT.cardSubtitle),
+        cardBadge: gVal('adminVwCardBadgeInp', '', true),
+        hudTitle: gVal('adminVwHudTitleInp', defT.hudTitle),
+        loaderTitle: gVal('adminVwLoaderTitleInp', defT.loaderTitle),
+        loaderText: gVal('adminVwLoaderTextInp', defT.loaderText),
+        welcomeText: gVal('adminVwWelcomeInp', defT.welcomeText),
+        pedestalTitle: gVal('adminVwPedestalTitleInp', defT.pedestalTitle),
+        emptyFrameSubtitle: gVal('adminVwEmptyFrameInp', defT.emptyFrameSubtitle),
+        terraceBtn: gVal('adminVwTerraceBtnInp', defT.terraceBtn),
+        museumBtn: gVal('adminVwMuseumBtnInp', defT.museumBtn),
+        btnHug: gVal('adminVwBtnHugInp', defT.btnHug),
+        btnHoldHands: gVal('adminVwBtnHoldInp', defT.btnHoldHands),
+        btnReleaseHands: gVal('adminVwBtnReleaseInp', defT.btnReleaseHands),
+        btnKiss: gVal('adminVwBtnKissInp', defT.btnKiss),
+        btnDance: gVal('adminVwBtnDanceInp', defT.btnDance),
+        btnWave: gVal('adminVwBtnWaveInp', defT.btnWave),
+        chatPlaceholder: gVal('adminVwChatPhInp', defT.chatPlaceholder),
+        hugToast: gVal('adminVwHugToastInp', defT.hugToast),
+        kissToast: gVal('adminVwKissToastInp', defT.kissToast),
+        blownKissToast: gVal('adminVwBlownKissToastInp', defT.blownKissToast),
+        lanternTitle: gVal('adminVwLanternTitleInp', defT.lanternTitle),
+        lanternSub: gVal('adminVwLanternSubInp', defT.lanternSub),
+        lanternPlaceholder: gVal('adminVwLanternPhInp', defT.lanternPlaceholder),
+        lanternActionBtn: gVal('adminVwLanternActionInp', defT.lanternActionBtn),
+        lanternSubmitBtn: gVal('adminVwLanternSubmitInp', defT.lanternSubmitBtn),
+        lanternToast: gVal('adminVwLanternToastInp', defT.lanternToast),
+        memoriesTitle: gVal('adminVwMemTitleInp', defT.memoriesTitle),
+        mirrorTitle: gVal('adminVwMirrorTitleInp', defT.mirrorTitle),
+        rotatePhoneText: gVal('adminVwRotatePromptInp', defT.rotatePhoneText),
+        benchSitText: gVal('adminVwBenchSitInp', defT.benchSitText),
+        benchStandText: gVal('adminVwBenchStandInp', defT.benchStandText),
+        cameraHintText: gVal('adminVwCameraHintInp', defT.cameraHintText)
+    };
+
+    await saveAppSettingsPatch({
+        virtualWorld: {
+            ...curVw,
+            welcomeText: nextTexts.welcomeText,
+            texts: nextTexts
+        }
+    }, 'تمام متن‌های دنیای مجازی و کارت هوم ذخیره شد ✨');
+};
+
+window.adminClearVirtualWorldLanterns = async function() {
+    if (currentUser !== 'مهدی') return;
+    if (!confirm('همه فانوس‌های آرزوی ذخیره‌شده در آسمان تراس پاک بشن؟')) return;
+    const curVw = appSettings.virtualWorld || DEFAULT_APP_SETTINGS.virtualWorld;
+    await saveAppSettingsPatch({
+        virtualWorld: { ...curVw, lanterns: [] }
+    }, 'آسمان تراس پاکسازی شد 🌙');
+    renderAdminVirtualWorldTab();
+};
+
+window.adminToggleVwForParmis = async function(enabled) {
+    if (currentUser !== 'مهدی') return;
+    const isOn = Boolean(enabled);
+    const curVw = appSettings.virtualWorld || DEFAULT_APP_SETTINGS.virtualWorld;
+    const patch = {
+        virtualWorld: { ...curVw, visibleForParmis: isOn }
+    };
+    // اگر برای پارمیس روشنش کردی و نمایش کلی خاموش بود، خودکار نمایش کلی هم روشن میشه تا معطل نشی
+    if (isOn && appSettings.visibleCards.virtualWorld === false) {
+        patch.visibleCards = { ...appSettings.visibleCards, virtualWorld: true };
+    }
+    await saveAppSettingsPatch(
+        patch,
+        isOn
+            ? 'کارت دنیای مجازی برای پارمیس فعال شد ✨'
+            : 'کارت دنیای مجازی برای پارمیس مخفی شد (فقط برای تست تو فعاله) 🔒'
+    );
+    syncAdminWorldControls();
+    renderAdminVirtualWorldTab();
+};
 
 
 function initApp() {

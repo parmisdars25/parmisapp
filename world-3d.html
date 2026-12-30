@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#f4f6fa">
+    <title>دنیای مجازی ما — موزه سفید 3D</title>
+
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+
+    <link rel="preconnect" href="https://cknciitavsagmhfnaiig.supabase.co" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="stylesheet" href="https://cdn.fontcdn.ir/Font/Persian/Vazir/Vazir.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.0.0/Vazirmatn-font-face.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="world-3d.css">
+</head>
+<body>
+
+<!-- بوم تمام‌صفحه سه‌بعدی -->
+<canvas id="worldCanvas"></canvas>
+
+<!-- لایه برچسب‌های دو‌بعدی روی سر آواتارها، حباب چت و افکت قلب‌ها -->
+<div id="worldLabelsLayer" class="world-labels-layer" aria-hidden="true">
+    <div id="myAvatarTag" class="avatar-floating-tag" style="display: none;">
+        <div id="mySpeechBubble" class="avatar-speech-bubble" style="display: none;"></div>
+        <span class="avatar-name-pill me" id="myAvatarNamePill">...</span>
+    </div>
+    <div id="partnerAvatarTag" class="avatar-floating-tag" style="display: none;">
+        <div id="partnerSpeechBubble" class="avatar-speech-bubble" style="display: none;"></div>
+        <span class="avatar-name-pill partner" id="partnerAvatarNamePill">...</span>
+    </div>
+</div>
+<div id="worldFxLayer" class="world-fx-layer" aria-hidden="true"></div>
+
+<!-- پرده لودینگ نرم سفید -->
+<div id="worldLoadingVeil" class="world-loading-veil">
+    <div class="world-loader-card">
+        <div class="world-loader-cube"><i class="fa-solid fa-cubes"></i></div>
+        <h2 id="worldLoaderTitle">دنیای مجازی ما</h2>
+        <p id="worldLoaderText">در حال چیدن تابلوهای موزه سفید...</p>
+    </div>
+</div>
+
+<!-- هدر شناور بالا (بدون برش در موبایل و دسکتاپ) -->
+<header class="world-hud-top">
+    <div class="hud-top-right">
+        <button type="button" class="hud-circle-btn" onclick="exitVirtualWorld()" title="بازگشت به خانه">
+            <i class="fa-solid fa-arrow-right"></i>
+        </button>
+        <div class="hud-title-pill">
+            <strong id="worldHudTitle">دنیای مجازی</strong>
+            <div class="hud-partner-status">
+                <span id="worldPartnerDot" class="hud-status-dot"></span>
+                <span id="worldPartnerStatusText">در حال اتصال...</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="hud-top-left">
+        <button type="button" id="teleportAreaBtn" class="hud-chip-btn" onclick="toggleMuseumTerraceTeleport()" title="جابجایی سریع بین موزه و تراس ماه">
+            <i class="fa-solid fa-moon"></i>
+            <span id="teleportAreaText">تراس ماه</span>
+        </button>
+        <button type="button" id="hudLanternBtn" class="hud-chip-btn hud-lantern-btn" style="display: none;" onclick="openLanternModal()" title="فانوس آرزو">
+            <i class="fa-solid fa-fire-flame-curved"></i>
+            <span id="hudLanternBtnText">فانوس آرزو</span>
+        </button>
+        <button type="button" class="hud-circle-btn" onclick="resetCameraView()" title="تنظیم زاویه دوربین">
+            <i class="fa-solid fa-crosshairs"></i>
+        </button>
+    </div>
+</header>
+
+<!-- پیام شناور خوشامد و رویدادها -->
+<div id="worldToast" class="world-toast"></div>
+
+<!-- کادر سینمایی نمایش خوانای متن آرزو هنگام روشن کردن و پرواز دادن فانوس -->
+<div id="lanternWishShowcase" class="lantern-wish-showcase" aria-hidden="true">
+    <div class="lantern-showcase-card">
+        <span class="lantern-showcase-tag" id="lanternShowcaseAuthor">آرزوی ما</span>
+        <div class="lantern-showcase-text" id="lanternShowcaseText"></div>
+    </div>
+</div>
+
+<!-- پرده انیمیشنی چرخاندن گوشی به حالت افقی (فقط در موبایل عمودی) -->
+<div id="rotatePhoneOverlay" class="rotate-phone-overlay" aria-hidden="true">
+    <div class="rotate-phone-card">
+        <div class="rotate-phone-stage" aria-hidden="true">
+            <div class="rotate-ring-glow"></div>
+            <div class="rotate-phone-device">
+                <div class="phone-notch"></div>
+                <div class="phone-screen-shine"></div>
+                <div class="phone-home-bar"></div>
+            </div>
+            <div class="rotate-arrow-icon">
+                <i class="fa-solid fa-rotate"></i>
+            </div>
+        </div>
+        <h2 id="rotatePhoneText">پارمیس جونم گوشیتو افقی کن خوشگلم</h2>
+        <button type="button" class="rotate-back-btn" onclick="exitVirtualWorld()">
+            <i class="fa-solid fa-arrow-right"></i>
+            <span>بازگشت به خانه</span>
+        </button>
+    </div>
+</div>
+
+
+<!-- راهنمای محو دوربین در چند ثانیه اول -->
+<div id="cameraHintChip" class="camera-hint-chip">
+    <i class="fa-solid fa-hand-pointer"></i>
+    <span id="cameraHintText">برای چرخوندن دوربین صفحه رو بکش • برای دیدن تابلوها روشون بزن</span>
+</div>
+
+<!-- دکمه هوشمند تعامل نزدیک (وقتی کنار پارتنر، تابلو، دفترچه یا نیمکت هستی) -->
+<div id="contextActionBar" class="context-action-bar"></div>
+
+<!-- جوی‌استیک حرکتی سمت چپ -->
+<div id="joystickZone" class="joystick-zone">
+    <div id="joystickBase" class="joystick-base">
+        <div id="joystickKnob" class="joystick-knob"></div>
+    </div>
+</div>
+
+<!-- پنل اکشن‌های عاشقانه و حباب چت در پایین صفحه -->
+<div class="world-hud-bottom">
+    <div class="emote-dock">
+        <button type="button" id="btnHug" class="emote-btn highlight-hug" onclick="triggerHugAction()" title="بغل کردن">
+            <i class="fa-solid fa-hands-holding emote-ic"></i>
+            <small id="hugBtnLabel">بغل</small>
+        </button>
+        <button type="button" id="btnHoldHands" class="emote-btn" onclick="toggleHoldHandsAction()" title="دست همو گرفتن">
+            <i class="fa-solid fa-handshake emote-ic"></i>
+            <small id="holdHandsBtnLabel">دست‌دردست</small>
+        </button>
+        <button type="button" id="btnKiss" class="emote-btn" onclick="triggerKissAction()" title="بوس کردن">
+            <i class="fa-solid fa-heart emote-ic"></i>
+            <small id="kissBtnLabel">بوس</small>
+        </button>
+        <button type="button" class="emote-btn" onclick="triggerEmoteAction('dance')" title="رقص">
+            <i class="fa-solid fa-music emote-ic"></i>
+            <small id="danceBtnLabel">رقص</small>
+        </button>
+        <button type="button" class="emote-btn" onclick="triggerEmoteAction('wave')" title="دست تکون دادن">
+            <i class="fa-solid fa-hand emote-ic"></i>
+            <small id="waveBtnLabel">سلام</small>
+        </button>
+    </div>
+
+    <div class="world-chat-bar">
+        <input type="text" id="worldChatInput" class="world-chat-input" placeholder="یه چیزی بگو (بالای سر آواتارت میاد)..." maxlength="90" autocomplete="off">
+        <button type="button" class="world-chat-send" onclick="sendWorldSpeech()" title="ارسال">
+            <i class="fa-solid fa-paper-plane"></i>
+        </button>
+    </div>
+</div>
+
+<!-- مدال نمایش باکیفیت تابلو عکس موزه -->
+<div id="artworkModal" class="world-modal-overlay" onclick="if(event.target===this) closeArtworkModal()">
+    <div class="world-modal-card artwork-modal-card">
+        <button type="button" class="world-modal-close" onclick="closeArtworkModal()"><i class="fa-solid fa-xmark"></i></button>
+        <div class="artwork-frame-stage">
+            <img id="artworkModalImg" src="" alt="Museum Artwork">
+        </div>
+        <div class="artwork-meta-box">
+            <div class="artwork-meta-top">
+                <h3 id="artworkModalTitle">تابلوی خاطره</h3>
+                <span id="artworkModalDate" class="artwork-date-chip"></span>
+            </div>
+            <p id="artworkModalCaption"></p>
+        </div>
+        <div class="artwork-nav-row" id="artworkNavRow">
+            <button type="button" class="world-btn-ghost" onclick="navigateArtworkModal(-1)">
+                <i class="fa-solid fa-chevron-right"></i>
+                <span>قبلی</span>
+            </button>
+            <span id="artworkModalCounter" class="artwork-counter">1 / 1</span>
+            <button type="button" class="world-btn-ghost" onclick="navigateArtworkModal(1)">
+                <span>بعدی</span>
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- مدال فانوس آرزو (تراس ماه) -->
+<div id="lanternModal" class="world-modal-overlay" onclick="if(event.target===this) closeLanternModal()">
+    <div class="world-modal-card lantern-modal-card">
+        <button type="button" class="world-modal-close" onclick="closeLanternModal()"><i class="fa-solid fa-xmark"></i></button>
+        <div class="lantern-icon-head"><span class="lantern-badge-orb"><i class="fa-solid fa-fire-flame-curved"></i></span></div>
+        <h3 class="world-modal-title" id="lanternModalTitle">فانوس آرزو زیر ماه</h3>
+        <p class="world-modal-sub" id="lanternModalSub">یه آرزو یا جمله قشنگ بنویس و فانوست رو بفرست تو آسمون تراس ✨</p>
+
+        <textarea id="lanternWishInput" class="world-textarea" rows="2" maxlength="120" placeholder="مثلاً: همیشه کنار هم بخندیم..."></textarea>
+        <button type="button" id="launchLanternBtn" class="world-btn-primary gold" onclick="launchMyWishLantern()">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span id="lanternSubmitBtnText">رها کردن فانوس با هم</span>
+        </button>
+
+        <div class="lantern-history-wrap">
+            <small>فانوس‌های رهاشده در آسمان ما:</small>
+            <div id="lanternHistoryList" class="lantern-history-list"></div>
+        </div>
+    </div>
+</div>
+
+<!-- مدال خواندن دفترچه خاطرات داخل موزه -->
+<div id="memoriesWorldModal" class="world-modal-overlay" onclick="if(event.target===this) closeWorldMemoriesModal()">
+    <div class="world-modal-card memories-world-card">
+        <button type="button" class="world-modal-close" onclick="closeWorldMemoriesModal()"><i class="fa-solid fa-xmark"></i></button>
+        <h3 class="world-modal-title"><i class="fa-solid fa-book-open"></i> <span id="memoriesWorldTitle">دفترچه خاطرات موزه</span></h3>
+        <p class="world-modal-sub">آخرین برگه‌های ثبت‌شده تو دفترچه خاطراتتون</p>
+        <div id="worldMemoriesList" class="world-memories-list"></div>
+    </div>
+</div>
+
+<!-- کتابخانه سبک Three.js + Supabase v2 + موتور دنیای مجازی -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js" onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';document.head.appendChild(s);"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script type="module" src="world-3d.js"></script>
+</body>
+</html>

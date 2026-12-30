@@ -8,7 +8,7 @@
     <meta name="apple-mobile-web-app-title" content="ParmisChat">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#4f46e5">
-    <title>Private Space — نسخه ۲۴</title>
+    <title>Private Space — نسخه ۲۵</title>
 
     <!-- مانیفست و آیکون‌های PNG اپلیکیشن بومی (PWA & APK) -->
     <link rel="manifest" href="manifest.json">
@@ -237,41 +237,6 @@
             </div>
         </div>
 
-        <!-- کارت موقت سالگرد آشنایی (کنترل کامل از دنیای مدیریت مهدی — خاموش/شمارش معکوس/باز) -->
-        <div id="homeAnniversaryCard" class="home-anniv-card" style="display: none;" onclick="handleHomeAnniversaryClick()">
-            <div class="home-anniv-shimmer" aria-hidden="true"></div>
-            <div class="home-anniv-top">
-                <span class="home-anniv-badge" id="homeAnnivBadge">✨ سالگرد آشنایی • ۷ دی</span>
-                <span class="home-anniv-status-chip" id="homeAnnivStatusChip">قفل شده</span>
-            </div>
-            <div class="home-anniv-main">
-                <div class="home-anniv-crest" id="homeAnnivCrest">
-                    <i class="fa-solid fa-crown"></i>
-                </div>
-                <div class="home-anniv-texts">
-                    <h3 id="homeAnnivTitle">یه اتفاق قشنگ تو راهه...</h3>
-                    <p id="homeAnnivSubtitle">تا رسیدن لحظه‌اش یه کم صبر کن</p>
-                </div>
-            </div>
-            <!-- شمارش معکوس حالت قفل -->
-            <div id="homeAnnivCountdownRow" class="home-anniv-countdown" dir="ltr" style="display: none;">
-                <div class="anniv-cd-box"><span id="annivCdDays">00</span><small dir="rtl">روز</small></div>
-                <span class="anniv-cd-sep">:</span>
-                <div class="anniv-cd-box"><span id="annivCdHours">00</span><small dir="rtl">ساعت</small></div>
-                <span class="anniv-cd-sep">:</span>
-                <div class="anniv-cd-box"><span id="annivCdMins">00</span><small dir="rtl">دقیقه</small></div>
-                <span class="anniv-cd-sep">:</span>
-                <div class="anniv-cd-box"><span id="annivCdSecs">00</span><small dir="rtl">ثانیه</small></div>
-            </div>
-            <!-- دکمه ورود در حالت باز و فعال -->
-            <div id="homeAnnivCtaRow" class="home-anniv-cta-row" style="display: none;">
-                <span class="home-anniv-cta-btn">
-                    <span id="homeAnnivCtaText">ورود به سورپرایز سالگرد</span>
-                    <i class="fa-solid fa-wand-magic-sparkles"></i>
-                </span>
-            </div>
-        </div>
-
         <div class="home-section-header">
             <div class="section-label" id="homeSectionLabel">بخش‌ های اپلیکیشن</div>
             <div id="relationshipTimerWidget" class="rel-timer-widget" title="شروع از ۲۶ اردیبهشت ۱۴۰۵ ساعت ۱۸:۵۶">
@@ -414,6 +379,19 @@
                 <div class="card-bottom-info">
                     <h3 class="card-title">بازی نقاشیو حدس کلمه </h3>
                     <p class="card-subtitle">دقیقااا مثل اون بازیه که قبلا باهم بازی میکردیم</p>
+                </div>
+            </div>
+            <!-- کارت ۸: دنیای مجازی سه‌بعدی (موزه سفید خاطرات + تراس ماه و فانوس) -->
+            <div class="square-card virtual-world-square" data-card="virtualWorld" onclick="window.location.href='world-3d.html'">
+                <div class="card-top-row">
+                    <div class="card-icon-box virtual-world-card">
+                        <i class="fa-solid fa-cubes"></i>
+                    </div>
+                    <span class="card-stat-pill virtual-world-pill" id="homeVirtualWorldCount">جدید 3D</span>
+                </div>
+                <div class="card-bottom-info">
+                    <h3 class="card-title" id="homeVirtualWorldTitle">دنیای مجازی</h3>
+                    <p class="card-subtitle" id="homeVirtualWorldSubtitle">موزه سفید و تراس دونفره‌مون</p>
                 </div>
             </div>
         </div>
@@ -840,7 +818,7 @@
         <div class="surprise-signature">از طرف مهدی</div>
         <button type="button" class="surprise-close-btn" onclick="closeLiveSurpriseModal()">
             <span>مرسییی!</span>
-            <i class="fa-solid fa-sparkles"></i>
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
         </button>
     </div>
 </div>
@@ -881,9 +859,9 @@
                 <i class="fa-solid fa-table-cells-large"></i>
                 <span>کنترل بخش‌ها</span>
             </button>
-            <button type="button" class="admin-tab-btn anniv-tab-pill" id="adminTabBtn-anniversary" onclick="switchAdminTab('anniversary')">
-                <i class="fa-solid fa-champagne-glasses"></i>
-                <span>سالگرد آشنایی</span>
+            <button type="button" class="admin-tab-btn vw-tab-pill" id="adminTabBtn-virtualWorld" onclick="switchAdminTab('virtualWorld')">
+                <i class="fa-solid fa-cubes"></i>
+                <span>دنیای مجازی</span>
             </button>
             <button type="button" class="admin-tab-btn" id="adminTabBtn-stats" onclick="switchAdminTab('stats')">
                 <i class="fa-solid fa-chart-simple"></i>
@@ -1110,6 +1088,17 @@
                             <div class="admin-toggle-text"><strong>کارت بازی نقاشی و حدس کلمه</strong></div>
                             <label class="admin-switch"><input type="checkbox" id="adminCardToggle-draw" onchange="adminToggleCard('draw', this.checked)"><span class="admin-slider"></span></label>
                         </div>
+                        <div class="admin-toggle-row">
+                            <div class="admin-toggle-text">
+                                <strong>کارت دنیای مجازی (نمایش برای پارمیس)</strong>
+                                <small>خاموش = فقط برای تست روی گوشی مهدی نمایش داده شود</small>
+                            </div>
+                            <label class="admin-switch"><input type="checkbox" id="adminCardToggle-virtualWorldParmis" onchange="adminToggleVwForParmis(this.checked)"><span class="admin-slider"></span></label>
+                        </div>
+                        <div class="admin-toggle-row">
+                            <div class="admin-toggle-text"><strong>کارت دنیای مجازی (نمایش کلی برای خودت)</strong></div>
+                            <label class="admin-switch"><input type="checkbox" id="adminCardToggle-virtualWorld" onchange="adminToggleCard('virtualWorld', this.checked)"><span class="admin-slider"></span></label>
+                        </div>
                     </div>
                 </div>
 
@@ -1131,329 +1120,260 @@
                 </div>
             </section>
 
-            <!-- تب ۵: مدیریت کامل و ۱۰۰٪ قابل ویرایش بخش موقت سالگرد آشنایی -->
-            <section id="adminPane-anniversary" class="admin-pane">
-
-                <!-- کارت ۱: وضعیت ۳ حالته + تم سالگرد + پیش‌نمایش -->
-                <div class="admin-card anniv-admin-hero-card">
+            <!-- تب ۵: مدیریت کامل دنیای مجازی (آپلود تابلوهای موزه سفید + تنظیمات) -->
+            <section id="adminPane-virtualWorld" class="admin-pane">
+                <div class="admin-card vw-admin-hero">
                     <div class="admin-card-head">
-                        <h3><i class="fa-solid fa-champagne-glasses"></i> کنترل بخش موقت سالگرد آشنایی</h3>
-                        <span class="admin-live-tag gold" id="adminAnnivModeBadge">خاموش</span>
+                        <h3><i class="fa-solid fa-cubes"></i> مدیریت موزه سفید و دنیای مجازی</h3>
+                        <span class="admin-live-tag gold" id="adminVwCountBadge">۰ تابلو</span>
                     </div>
-                    <p class="admin-card-desc">تمام متن‌ها، کارت‌ها، تاریخ، ویدیو و مراحل این بخش از همین‌جا کنترل میشن و هر وقت خواستی بعد سالگرد با یه کلیک خاموشش می‌کنی.</p>
+                    <p class="admin-card-desc">عکس‌هایی که اینجا آپلود می‌کنی به‌صورت زنده روی دیوارهای سفید موزه سه‌بعدی قاب گرفته میشن (تا ۱۲ قاب اختصاصی روی دیوارها).</p>
 
-                    <div class="admin-mode-segment" id="adminAnnivModeSegment">
-                        <button type="button" class="admin-mode-btn active" data-mode="off" onclick="adminSetAnnivMode('off')">
-                            <i class="fa-regular fa-eye-slash"></i>
-                            <span>خاموش (مخفی)</span>
-                        </button>
-                        <button type="button" class="admin-mode-btn" data-mode="countdown" onclick="adminSetAnnivMode('countdown')">
-                            <i class="fa-regular fa-hourglass-half"></i>
-                            <span>شمارش معکوس</span>
-                        </button>
-                        <button type="button" class="admin-mode-btn" data-mode="live" onclick="adminSetAnnivMode('live')">
-                            <i class="fa-solid fa-sparkles"></i>
-                            <span>باز و فعال</span>
-                        </button>
+                    <div class="admin-toggle-row vw-parmis-toggle-box">
+                        <div class="admin-toggle-text">
+                            <strong>نمایش کارت دنیای مجازی برای پارمیس</strong>
+                            <small id="adminVwParmisStatusDesc">خاموش — فعلاً فقط روی گوشی تو نمایش داده میشه (حالت تست)</small>
+                        </div>
+                        <label class="admin-switch">
+                            <input type="checkbox" id="adminVwParmisToggle" onchange="adminToggleVwForParmis(this.checked)">
+                            <span class="admin-slider"></span>
+                        </label>
                     </div>
 
-                    <div class="admin-btn-row">
-                        <button type="button" class="admin-primary-btn gold-btn" onclick="adminPreviewAnniversary()">
-                            <i class="fa-regular fa-eye"></i>
-                            <span>پیش‌نمایش کامل (تست مهدی)</span>
-                        </button>
-                    </div>
-                    <button type="button" class="admin-secondary-btn" style="width: 100%;" onclick="adminSelectTheme('anniversary_gala')">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i>
-                        <span>اعمال تم گالای سالگرد روی کل سایت ✨</span>
+                    <button type="button" class="admin-primary-btn gold-btn" onclick="window.location.href='world-3d.html'">
+                        <i class="fa-solid fa-door-open"></i>
+                        <span>ورود مستقیم به دنیای مجازی</span>
                     </button>
                 </div>
 
-                <!-- کارت ۲: ردیاب زنده وضعیت دیدن پارمیس -->
+                <!-- باکس آپلود تابلوی جدید روی دیوار موزه -->
                 <div class="admin-card">
                     <div class="admin-card-head">
-                        <h3><i class="fa-solid fa-radar"></i> ردیاب زنده پارمیس</h3>
-                        <button type="button" class="admin-mini-reset-btn" onclick="adminResetAnnivTracker()" title="ریست آمار تست">
-                            <i class="fa-solid fa-rotate-left"></i>
-                            <span>ریست</span>
-                        </button>
-                    </div>
-                    <div class="admin-tracker-grid">
-                        <div class="admin-tracker-item">
-                            <span>وضعیت باز کردن</span>
-                            <strong id="adminTrackerOpened">هنوز باز نکرده</strong>
-                        </div>
-                        <div class="admin-tracker-item">
-                            <span>پیشرفت مراحل</span>
-                            <strong id="adminTrackerStage">۰ از ۶</strong>
-                        </div>
-                        <div class="admin-tracker-item">
-                            <span>تماشای ویدیو</span>
-                            <strong id="adminTrackerVideo">ندیده</strong>
-                        </div>
-                        <div class="admin-tracker-item">
-                            <span>کارت‌های بازشده</span>
-                            <strong id="adminTrackerCards">۰ کارت</strong>
-                        </div>
-                    </div>
-                    <div class="admin-tracker-wish-box">
-                        <small>یادگاری سال دوم که پارمیس نوشته:</small>
-                        <div id="adminTrackerWishText">هنوز یادگاری ثبت نشده...</div>
-                    </div>
-                </div>
-
-                <!-- کارت ۳: تاریخ آشنایی، زمان شمارش معکوس و متن‌های کارت هوم -->
-                <div class="admin-card">
-                    <div class="admin-card-head">
-                        <h3><i class="fa-regular fa-calendar-check"></i> تاریخ آشنایی و کارت صفحه هوم</h3>
-                    </div>
-                    <div class="admin-two-col">
-                        <div class="admin-field">
-                            <label>تاریخ آشنایی (میلادی برای محاسبه دقیق):</label>
-                            <input type="datetime-local" id="adminAnnivMetDateInp" class="admin-input" dir="ltr">
-                        </div>
-                        <div class="admin-field">
-                            <label>برچسب فارسی تاریخ آشنایی:</label>
-                            <input type="text" id="adminAnnivMetLabelInp" class="admin-input" placeholder="۷ دی ۱۴۰۴" autocomplete="off">
-                        </div>
-                    </div>
-                    <div class="admin-field">
-                        <label>زمان باز شدن خودکار شمارش معکوس (حالت قفل):</label>
-                        <input type="datetime-local" id="adminAnnivUnlockAtInp" class="admin-input" dir="ltr">
-                    </div>
-                    <div class="admin-field">
-                        <label>برچسب بالای کارت هوم:</label>
-                        <input type="text" id="adminAnnivTeaserBadgeInp" class="admin-input" placeholder="✨ سالگرد آشنایی • ۷ دی" autocomplete="off">
-                    </div>
-                    <div class="admin-field">
-                        <label>تیتر کارت در حالت شمارش معکوس (قفل):</label>
-                        <input type="text" id="adminAnnivCdTitleInp" class="admin-input" autocomplete="off">
-                    </div>
-                    <div class="admin-field">
-                        <label>زیرتیتر کارت در حالت شمارش معکوس:</label>
-                        <input type="text" id="adminAnnivCdSubInp" class="admin-input" autocomplete="off">
-                    </div>
-                    <div class="admin-field">
-                        <label>تیتر کارت در حالت باز و فعال:</label>
-                        <input type="text" id="adminAnnivLiveTitleInp" class="admin-input" autocomplete="off">
-                    </div>
-                    <div class="admin-field">
-                        <label>زیرتیتر کارت در حالت باز و فعال:</label>
-                        <input type="text" id="adminAnnivLiveSubInp" class="admin-input" autocomplete="off">
-                    </div>
-                    <div class="admin-field">
-                        <label>متن دکمه ورود روی کارت هوم:</label>
-                        <input type="text" id="adminAnnivCtaTextInp" class="admin-input" autocomplete="off">
-                    </div>
-                </div>
-
-                <!-- کارت ۴: مرحله ۱ — قفل لمسی (Hold to Unlock) -->
-                <div class="admin-card">
-                    <div class="admin-card-head">
-                        <h3><i class="fa-solid fa-fingerprint"></i> مرحله ۱: صفحه قفل لمسی</h3>
-                    </div>
-                    <div class="admin-field">
-                        <label>نوشته بالای صفحه (بازه سالگرد):</label>
-                        <input type="text" id="adminAnnivS1EyebrowInp" class="admin-input" placeholder="۷ دی ۱۴۰۴ — ۷ دی ۱۴۰۵" autocomplete="off">
-                    </div>
-                    <div class="admin-field">
-                        <label>تیتر اصلی صفحه ورود:</label>
-                        <input type="text" id="adminAnnivS1TitleInp" class="admin-input" autocomplete="off">
-                    </div>
-                    <div class="admin-field">
-                        <label>متن راهنمای زیر تیتر:</label>
-                        <input type="text" id="adminAnnivS1SubInp" class="admin-input" autocomplete="off">
-                    </div>
-                    <div class="admin-field">
-                        <label>متن داخل دکمه لمسی:</label>
-                        <input type="text" id="adminAnnivS1HoldTextInp" class="admin-input" autocomplete="off">
-                    </div>
-                </div>
-
-                <!-- کارت ۵: مرحله ۲ — آمار واقعی یک‌ساله (Mini Wrapped) -->
-                <div class="admin-card">
-                    <div class="admin-card-head">
-                        <h3><i class="fa-solid fa-chart-pie"></i> مرحله ۲: مرور آمار یک‌ساله</h3>
-                        <label class="admin-switch"><input type="checkbox" id="adminAnnivS2Enabled"><span class="admin-slider"></span></label>
-                    </div>
-                    <div class="admin-field">
-                        <label>تیتر مرحله آمار:</label>
-                        <input type="text" id="adminAnnivS2TitleInp" class="admin-input" autocomplete="off">
-                    </div>
-                    <div class="admin-field">
-                        <label>زیرتیتر مرحله آمار:</label>
-                        <input type="text" id="adminAnnivS2SubInp" class="admin-input" autocomplete="off">
-                    </div>
-                    <div class="admin-field">
-                        <label>جمله قشنگ پایین کارت‌های آمار:</label>
-                        <input type="text" id="adminAnnivS2FooterInp" class="admin-input" autocomplete="off">
-                    </div>
-                </div>
-
-                <!-- کارت ۶: مرحله ۳ — کارت‌های مخفی سه‌بعدی (کاملاً داینامیک) -->
-                <div class="admin-card">
-                    <div class="admin-card-head">
-                        <h3><i class="fa-solid fa-clone"></i> مرحله ۳: کارت‌های مخفی سه‌بعدی</h3>
-                        <label class="admin-switch"><input type="checkbox" id="adminAnnivS3Enabled"><span class="admin-slider"></span></label>
-                    </div>
-                    <div class="admin-field">
-                        <label>تیتر مرحله کارت‌ها:</label>
-                        <input type="text" id="adminAnnivS3TitleInp" class="admin-input" autocomplete="off">
-                    </div>
-                    <div class="admin-field">
-                        <label>زیرتیتر راهنما:</label>
-                        <input type="text" id="adminAnnivS3SubInp" class="admin-input" autocomplete="off">
+                        <h3><i class="fa-solid fa-image"></i> افزودن تابلو عکس جدید به موزه</h3>
                     </div>
 
-                    <div id="adminAnnivCardsEditorList" class="admin-flip-editor-list"></div>
-
-                    <button type="button" class="admin-secondary-btn" style="width: 100%;" onclick="adminAddAnnivFlipCard()">
-                        <i class="fa-solid fa-plus"></i>
-                        <span>افزودن کارت مخفی جدید</span>
-                    </button>
-                </div>
-
-                <!-- کارت ۷: مرحله ۴ — نامه اصلی سالگرد با افکت تایپ -->
-                <div class="admin-card">
-                    <div class="admin-card-head">
-                        <h3><i class="fa-solid fa-envelope-open-text"></i> مرحله ۴: نامه اصلی سالگرد</h3>
-                        <label class="admin-switch"><input type="checkbox" id="adminAnnivS4Enabled"><span class="admin-slider"></span></label>
-                    </div>
-                    <div class="admin-field">
-                        <label>عنوان بالای نامه:</label>
-                        <input type="text" id="adminAnnivS4TitleInp" class="admin-input" autocomplete="off">
-                    </div>
-                    <div class="admin-field">
-                        <label>متن کامل نامه (با افکت تایپ نرم نمایش داده میشه):</label>
-                        <textarea id="adminAnnivS4BodyInp" class="admin-textarea" rows="6" placeholder="متن عاشقانه سالگرد آشناییتون رو اینجا بنویس..."></textarea>
-                    </div>
-                    <div class="admin-two-col">
-                        <div class="admin-field">
-                            <label>امضای پایین نامه:</label>
-                            <input type="text" id="adminAnnivS4SignInp" class="admin-input" autocomplete="off">
-                        </div>
-                        <div class="admin-field">
-                            <label>متن دکمه نمایش فوری:</label>
-                            <input type="text" id="adminAnnivS4SkipBtnInp" class="admin-input" autocomplete="off">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- کارت ۸: مرحله ۵ — ویدیوی اختصاصی سالگرد + انتقال به مینی‌اینستاگرام -->
-                <div class="admin-card">
-                    <div class="admin-card-head">
-                        <h3><i class="fa-solid fa-film"></i> مرحله ۵: سالن سینمای ویدیو</h3>
-                        <label class="admin-switch"><input type="checkbox" id="adminAnnivS5Enabled"><span class="admin-slider"></span></label>
-                    </div>
-                    <div class="admin-field">
-                        <label>تیتر بالای ویدیو:</label>
-                        <input type="text" id="adminAnnivS5TitleInp" class="admin-input" autocomplete="off">
-                    </div>
-                    <div class="admin-field">
-                        <label>زیرتیتر ویدیو:</label>
-                        <input type="text" id="adminAnnivS5SubInp" class="admin-input" autocomplete="off">
-                    </div>
-
-                    <input type="file" id="adminAnnivVideoFileInp" accept="video/*" style="display: none;">
-                    <div class="admin-video-upload-box">
-                        <button type="button" id="adminAnnivVideoUploadBtn" class="admin-primary-btn gold-btn" onclick="document.getElementById('adminAnnivVideoFileInp').click()">
+                    <input type="file" id="adminVwPhotoFileInp" accept="image/*" style="display: none;">
+                    <div id="adminVwPhotoPicker" class="admin-vw-picker" onclick="document.getElementById('adminVwPhotoFileInp').click()">
+                        <div id="adminVwPickerPlaceholder" class="admin-vw-picker-placeholder">
                             <i class="fa-solid fa-cloud-arrow-up"></i>
-                            <span>آپلود مستقیم ویدیو از گالری (Cloudinary)</span>
-                        </button>
-                        <div id="adminAnnivVideoUploadStatus" class="admin-upload-progress" style="display: none;">
-                            <i class="fa-solid fa-circle-notch fa-spin"></i>
-                            <span>در حال آپلود ویدیو روی کلودینری... کمی صبر کن</span>
+                            <span>انتخاب عکس از گالری برای دیوار موزه</span>
+                            <small>خودکار با کیفیت بهینه و بدون لگ برای فضای سه‌بعدی آپلود میشه</small>
                         </div>
+                        <img id="adminVwPreviewImg" class="admin-vw-preview-img" src="" alt="Preview" style="display: none;">
                     </div>
 
                     <div class="admin-field">
-                        <label>یا لینک مستقیم ویدیو (بعد از آپلود خودکار پر میشه):</label>
-                        <input type="url" id="adminAnnivVideoUrlInp" class="admin-input" dir="ltr" placeholder="https://res.cloudinary.com/..." autocomplete="off">
+                        <label>عنوان تابلو (زیر قاب نوشته میشه):</label>
+                        <input type="text" id="adminVwTitleInp" class="admin-input" placeholder="مثلاً: اولین قرارمون ✨" autocomplete="off">
+                    </div>
+                    <div class="admin-field">
+                        <label>توضیح یا خاطره تابلو (وقتی روی تابلو کلیک بشه نشون میده):</label>
+                        <textarea id="adminVwCaptionInp" class="admin-textarea" rows="2" placeholder="یه جمله قشنگ راجع به این عکس..."></textarea>
+                    </div>
+                    <div class="admin-field">
+                        <label>تاریخ خاطره (اختیاری):</label>
+                        <input type="text" id="adminVwDateInp" class="admin-input" placeholder="مثلاً: دی ۱۴۰۴" autocomplete="off">
                     </div>
 
-                    <div id="adminAnnivVideoPreviewWrap" class="admin-video-preview-wrap" style="display: none;">
-                        <video id="adminAnnivVideoPreview" controls playsinline preload="metadata"></video>
-                        <button type="button" class="admin-mini-reset-btn danger" onclick="adminClearAnnivVideo()">
-                            <i class="fa-regular fa-trash-can"></i>
-                            <span>حذف ویدیو</span>
-                        </button>
+                    <div id="adminVwUploadStatus" class="admin-upload-progress" style="display: none;">
+                        <i class="fa-solid fa-circle-notch fa-spin"></i>
+                        <span>در حال آپلود عکس روی دیوار موزه...</span>
                     </div>
 
-                    <div class="admin-toggle-row">
-                        <div class="admin-toggle-text">
-                            <strong>دکمه ذخیره ویدیو برای پارمیس</strong>
-                            <small>اجازه دانلود ویدیو زیر پخش‌کننده نمایش داده شود</small>
-                        </div>
-                        <label class="admin-switch"><input type="checkbox" id="adminAnnivAllowDlToggle"><span class="admin-slider"></span></label>
-                    </div>
-
-                    <!-- انتقال یک‌کلیکی به مینی‌اینستاگرام بعد از سالگرد -->
-                    <div class="admin-publish-insta-box">
-                        <div class="admin-publish-insta-head">
-                            <i class="fa-solid fa-camera-retro"></i>
-                            <strong>بعد از سالگرد: انتقال ویدیو به مینی‌اینستاگرام</strong>
-                        </div>
-                        <div class="admin-field">
-                            <input type="text" id="adminAnnivInstaCaptionInp" class="admin-input" placeholder="کپشن پست مینی‌اینستاگرام (مثلاً: ویدیوی سالگرد اول آشناییمون 💙)" autocomplete="off">
-                        </div>
-                        <div class="admin-toggle-row">
-                            <div class="admin-toggle-text">
-                                <small>بلافاصله بعد از انتشار، بخش موقت سالگرد خاموش شود</small>
-                            </div>
-                            <label class="admin-switch"><input type="checkbox" id="adminAnnivTurnOffAfterInsta" checked><span class="admin-slider"></span></label>
-                        </div>
-                        <button type="button" id="adminMoveVideoToInstaBtn" class="admin-secondary-btn" style="width: 100%; border-color: rgba(244, 63, 94, 0.45); color: #fda4af;" onclick="adminPublishAnnivVideoToInsta()">
-                            <i class="fa-solid fa-share-from-square"></i>
-                            <span>انتقال فوری ویدیو به مینی‌اینستاگرام</span>
-                        </button>
-                    </div>
+                    <button type="button" id="adminVwAddPhotoBtn" class="admin-primary-btn gold-btn" onclick="adminAddVirtualWorldPhoto()">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>آپلود و نصب روی دیوار موزه</span>
+                    </button>
                 </div>
 
-                <!-- کارت ۹: مرحله ۶ — یادگاری سال دوم و پایان -->
+                <!-- لیست تابلوهای نصب‌شده روی دیوارهای موزه -->
                 <div class="admin-card">
                     <div class="admin-card-head">
-                        <h3><i class="fa-solid fa-feather-pointed"></i> مرحله ۶: یادگاری سال دوم و پایان</h3>
-                        <label class="admin-switch"><input type="checkbox" id="adminAnnivS6Enabled"><span class="admin-slider"></span></label>
+                        <h3><i class="fa-solid fa-images"></i> تابلوهای نصب‌شده در موزه</h3>
                     </div>
-                    <div class="admin-field">
-                        <label>تیتر صفحه یادگاری:</label>
-                        <input type="text" id="adminAnnivS6TitleInp" class="admin-input" autocomplete="off">
-                    </div>
-                    <div class="admin-field">
-                        <label>زیرتیتر صفحه یادگاری:</label>
-                        <input type="text" id="adminAnnivS6SubInp" class="admin-input" autocomplete="off">
-                    </div>
-                    <div class="admin-field">
-                        <label>متن راهنمای داخل کادر نوشتن:</label>
-                        <input type="text" id="adminAnnivS6PlaceholderInp" class="admin-input" autocomplete="off">
-                    </div>
-                    <div class="admin-field">
-                        <label>متن دکمه ثبت یادگاری:</label>
-                        <input type="text" id="adminAnnivS6BtnInp" class="admin-input" autocomplete="off">
-                    </div>
-                    <div class="admin-field">
-                        <label>تیتر بعد از ثبت یادگاری (پیام تشکر):</label>
-                        <input type="text" id="adminAnnivS6ThanksTitleInp" class="admin-input" autocomplete="off">
-                    </div>
-                    <div class="admin-field">
-                        <label>متن پایانی و خداحافظی:</label>
-                        <textarea id="adminAnnivS6ClosingInp" class="admin-textarea" rows="2"></textarea>
-                    </div>
-                    <div class="admin-toggle-row">
-                        <div class="admin-toggle-text">
-                            <strong>ثبت خودکار یادگاری در دفترچه خاطرات</strong>
-                            <small>هر چی پارمیس بنویسه به عنوان یک برگه ویژه تو دفترچه خاطراتتون هم ذخیره میشه</small>
-                        </div>
-                        <label class="admin-switch"><input type="checkbox" id="adminAnnivSaveToMemoriesToggle"><span class="admin-slider"></span></label>
-                    </div>
+                    <div id="adminVwGalleryList" class="admin-vw-gallery-list"></div>
                 </div>
 
-                <!-- دکمه اصلی ذخیره تمام تنظیمات سالگرد -->
-                <div class="admin-save-sticky-wrap">
-                    <button type="button" class="admin-primary-btn gold-btn" onclick="adminSaveAllAnniversaryConfig()">
+                <!-- ویرایشگر جامع تمام متن‌های کارت هوم و داخل دنیای مجازی -->
+                <div class="admin-card">
+                    <div class="admin-card-head">
+                        <h3><i class="fa-solid fa-pen-to-square"></i> ویرایش تمام متن‌های دنیای مجازی</h3>
+                        <span class="admin-live-tag">اعمال زنده</span>
+                    </div>
+                    <p class="admin-card-desc">از تیتر و زیرتیتر کارت صفحه هوم گرفته تا تک‌تک دکمه‌ها، پیام‌ها و مدال‌های داخل موزه رو اینجا می‌تونی تغییر بدی.</p>
+
+                    <div class="admin-sub-divider">کارت دنیای مجازی در صفحه هوم</div>
+                    <div class="admin-two-col">
+                        <div class="admin-field">
+                            <label>عنوان کارت در صفحه هوم:</label>
+                            <input type="text" id="adminVwCardTitleInp" class="admin-input" placeholder="دنیای مجازی" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>برچسب گوشه کارت (خالی = شمارنده خودکار):</label>
+                            <input type="text" id="adminVwCardBadgeInp" class="admin-input" placeholder="مثلاً: جدید 3D" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="admin-field">
+                        <label>زیرتیتر کارت در صفحه هوم:</label>
+                        <input type="text" id="adminVwCardSubInp" class="admin-input" placeholder="موزه سفید و تراس دونفره‌مون" autocomplete="off">
+                    </div>
+
+                    <div class="admin-sub-divider">سربرگ، لودینگ و تندیس موزه</div>
+                    <div class="admin-two-col">
+                        <div class="admin-field">
+                            <label>تیتر بالای صفحه سه‌بعدی:</label>
+                            <input type="text" id="adminVwHudTitleInp" class="admin-input" placeholder="دنیای مجازی" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>تیتر صفحه لودینگ:</label>
+                            <input type="text" id="adminVwLoaderTitleInp" class="admin-input" placeholder="دنیای مجازی ما" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="admin-field">
+                        <label>متن زیر لودینگ:</label>
+                        <input type="text" id="adminVwLoaderTextInp" class="admin-input" placeholder="در حال چیدن تابلوهای موزه سفید..." autocomplete="off">
+                    </div>
+                    <div class="admin-field">
+                        <label>پیام خوشامدگویی هنگام ورود به موزه:</label>
+                        <input type="text" id="adminVwWelcomeInp" class="admin-input" placeholder="به دنیای مجازی ما خوش اومدی قشنگم ✨" autocomplete="off">
+                    </div>
+                    <div class="admin-two-col">
+                        <div class="admin-field">
+                            <label>تیتر روی تندیس شمارنده وسط سالن:</label>
+                            <input type="text" id="adminVwPedestalTitleInp" class="admin-input" placeholder="مدت باهم بودنمون ✨" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>نوشته داخل قاب‌های خالی:</label>
+                            <input type="text" id="adminVwEmptyFrameInp" class="admin-input" placeholder="فضای خالی برای خاطره بعدی ما ✨" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="admin-two-col">
+                        <div class="admin-field">
+                            <label>دکمه رفتن به تراس:</label>
+                            <input type="text" id="adminVwTerraceBtnInp" class="admin-input" placeholder="تراس ماه" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>دکمه بازگشت به سالن موزه:</label>
+                            <input type="text" id="adminVwMuseumBtnInp" class="admin-input" placeholder="سالن موزه" autocomplete="off">
+                        </div>
+                    </div>
+
+                    <div class="admin-sub-divider">دکمه‌های تعامل، ایموت و چت حبابی</div>
+                    <div class="admin-three-col">
+                        <div class="admin-field">
+                            <label>دکمه بغل:</label>
+                            <input type="text" id="adminVwBtnHugInp" class="admin-input" placeholder="بغل" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>دکمه دست‌دردست:</label>
+                            <input type="text" id="adminVwBtnHoldInp" class="admin-input" placeholder="دست‌دردست" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>دکمه رها کردن:</label>
+                            <input type="text" id="adminVwBtnReleaseInp" class="admin-input" placeholder="رها کردن" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>دکمه بوس:</label>
+                            <input type="text" id="adminVwBtnKissInp" class="admin-input" placeholder="بوس" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>دکمه رقص:</label>
+                            <input type="text" id="adminVwBtnDanceInp" class="admin-input" placeholder="رقص" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>دکمه سلام:</label>
+                            <input type="text" id="adminVwBtnWaveInp" class="admin-input" placeholder="سلام" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="admin-field">
+                        <label>متن راهنمای کادر چت بالای سر آواتار:</label>
+                        <input type="text" id="adminVwChatPhInp" class="admin-input" placeholder="یه چیزی بگو (بالای سر آواتارت میاد)..." autocomplete="off">
+                    </div>
+                    <div class="admin-two-col">
+                        <div class="admin-field">
+                            <label>پیام اعلان هنگام بغل:</label>
+                            <input type="text" id="adminVwHugToastInp" class="admin-input" placeholder="بغل گرم دونفره 🫂✨" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>پیام اعلان هنگام بوس نزدیک:</label>
+                            <input type="text" id="adminVwKissToastInp" class="admin-input" placeholder="بوس عاشقانه 😘💙" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="admin-field">
+                        <label>پیام اعلان بوس پروازی (از راه دور):</label>
+                        <input type="text" id="adminVwBlownKissToastInp" class="admin-input" placeholder="یه بوس پروازی برات فرستادم 😘✨" autocomplete="off">
+                    </div>
+
+                    <div class="admin-sub-divider">فانوس آرزو و دفترچه خاطرات داخل موزه</div>
+                    <div class="admin-two-col">
+                        <div class="admin-field">
+                            <label>تیتر مدال فانوس:</label>
+                            <input type="text" id="adminVwLanternTitleInp" class="admin-input" placeholder="فانوس آرزو زیر ماه" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>تیتر دفترچه خاطرات موزه:</label>
+                            <input type="text" id="adminVwMemTitleInp" class="admin-input" placeholder="دفترچه خاطرات موزه" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="admin-field">
+                        <label>زیرتیتر مدال فانوس:</label>
+                        <input type="text" id="adminVwLanternSubInp" class="admin-input" placeholder="یه آرزو یا جمله قشنگ بنویس و فانوست رو بفرست تو آسمون تراس ✨" autocomplete="off">
+                    </div>
+                    <div class="admin-field">
+                        <label>متن راهنمای داخل کادر فانوس:</label>
+                        <input type="text" id="adminVwLanternPhInp" class="admin-input" placeholder="مثلاً: همیشه کنار هم بخندیم..." autocomplete="off">
+                    </div>
+                    <div class="admin-two-col">
+                        <div class="admin-field">
+                            <label>متن دکمه فانوس روی تراس:</label>
+                            <input type="text" id="adminVwLanternActionInp" class="admin-input" placeholder="فانوس آرزو" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>متن دکمه رهاسازی فانوس:</label>
+                            <input type="text" id="adminVwLanternSubmitInp" class="admin-input" placeholder="رها کردن فانوس با هم" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="admin-field">
+                        <label>پیام اعلان پس از رها کردن فانوس:</label>
+                        <input type="text" id="adminVwLanternToastInp" class="admin-input" placeholder="فانوس آرزومون با هم رفت تو آسمون" autocomplete="off">
+                    </div>
+
+                    <div class="admin-sub-divider">آینه دیواری، نیمکت تراس و پیام افقی کردن گوشی</div>
+                    <div class="admin-field">
+                        <label>نوشته پلاک زیر آینه دیواری:</label>
+                        <input type="text" id="adminVwMirrorTitleInp" class="admin-input" placeholder="آینه خاطرات ما" autocomplete="off">
+                    </div>
+                    <div class="admin-field">
+                        <label>پیام صفحه افقی کردن گوشی در موبایل:</label>
+                        <input type="text" id="adminVwRotatePromptInp" class="admin-input" placeholder="پارمیس جونم گوشیتو افقی کن خوشگلم" autocomplete="off">
+                    </div>
+                    <div class="admin-two-col">
+                        <div class="admin-field">
+                            <label>دکمه نشستن روی نیمکت:</label>
+                            <input type="text" id="adminVwBenchSitInp" class="admin-input" placeholder="نشستن روی نیمکت زیر ماه" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>دکمه بلند شدن از نیمکت:</label>
+                            <input type="text" id="adminVwBenchStandInp" class="admin-input" placeholder="بلند شدن از نیمکت" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="admin-field">
+                        <label>متن راهنمای بالای صفحه (چرخوندن دوربین):</label>
+                        <input type="text" id="adminVwCameraHintInp" class="admin-input" placeholder="برای چرخوندن دوربین صفحه رو بکش • برای دیدن تابلوها روشون بزن" autocomplete="off">
+                    </div>
+
+                    <button type="button" class="admin-primary-btn gold-btn" onclick="adminSaveVirtualWorldSettings()">
                         <i class="fa-solid fa-floppy-disk"></i>
-                        <span>ذخیره و اعمال زنده کل تنظیمات سالگرد ✨</span>
+                        <span>ذخیره و اعمال زنده تمام متن‌ها ✨</span>
                     </button>
+
+                    <div class="admin-vw-lantern-row">
+                        <span id="adminVwLanternCount">فانوس‌های آرزو در آسمان تراس: ۰</span>
+                        <button type="button" class="admin-mini-reset-btn danger" onclick="adminClearVirtualWorldLanterns()">
+                            <i class="fa-regular fa-trash-can"></i>
+                            <span>پاکسازی فانوس‌ها</span>
+                        </button>
+                    </div>
                 </div>
             </section>
 
@@ -1512,158 +1432,6 @@
         </div>
     </div>
 </div>
-
-<!-- ==================== تجربه سینمایی ۶ مرحله‌ای سالگرد آشنایی (Anniversary Journey) ==================== -->
-<div id="anniversaryJourneyOverlay" class="anniv-journey-overlay" aria-hidden="true">
-    <div id="annivCelebrationParticles" class="anniv-celebration-particles" aria-hidden="true"></div>
-    <div class="anniv-journey-shell">
-        <header class="anniv-journey-topbar">
-            <div class="anniv-progress-bars" id="annivProgressBars"></div>
-            <div class="anniv-topbar-row">
-                <span class="anniv-step-indicator" id="annivStepIndicator">۱ از ۶</span>
-                <span class="anniv-preview-pill" id="annivPreviewPill" style="display: none;">حالت پیش‌نمایش مهدی</span>
-                <button type="button" class="anniv-close-btn" onclick="closeAnniversaryJourney()" title="بستن">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-        </header>
-
-        <div class="anniv-stages-viewport">
-
-            <!-- مرحله ۱: قفل لمسی طلایی (Hold to Unlock) -->
-            <div class="anniv-stage" id="annivStage-unlock">
-                <div class="anniv-stage-center">
-                    <span class="anniv-eyebrow-chip" id="annivS1Eyebrow">۷ دی ۱۴۰۴ — ۷ دی ۱۴۰۵</span>
-                    <h1 class="anniv-hero-title" id="annivS1Title">یک سال از آشناییمون گذشت...</h1>
-                    <p class="anniv-hero-sub" id="annivS1Sub">انگشتت رو ۲ ثانیه روی مهر طلایی نگه دار تا سورپرایز باز شه</p>
-
-                    <div class="anniv-hold-wrap">
-                        <button type="button" id="annivHoldBtn" class="anniv-hold-btn" aria-label="نگه دار برای باز کردن">
-                            <svg class="anniv-hold-ring" viewBox="0 0 120 120" aria-hidden="true">
-                                <circle class="anniv-ring-bg" cx="60" cy="60" r="54"></circle>
-                                <circle class="anniv-ring-fill" id="annivHoldRingFill" cx="60" cy="60" r="54"></circle>
-                            </svg>
-                            <div class="anniv-hold-core">
-                                <i class="fa-solid fa-crown"></i>
-                                <span id="annivS1HoldText">نگه دار...</span>
-                            </div>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- مرحله ۲: مرور آمار واقعی یک‌ساله (Mini Wrapped) -->
-            <div class="anniv-stage" id="annivStage-wrapped">
-                <div class="anniv-stage-scroll">
-                    <span class="anniv-eyebrow-chip" id="annivMetLabelChip">از ۷ دی ۱۴۰۴ تا امروز</span>
-                    <h2 class="anniv-stage-title" id="annivS2Title">یه نگاه به سال اول آشناییمون</h2>
-                    <p class="anniv-stage-sub" id="annivS2Sub">آمار واقعی لحظه‌هامون تو این یه سال</p>
-
-                    <div class="anniv-wrapped-grid" id="annivWrappedGrid"></div>
-                    <p class="anniv-wrapped-footer" id="annivS2Footer"></p>
-                </div>
-            </div>
-
-            <!-- مرحله ۳: کارت‌های مخفی سه‌بعدی (Flip Cards) -->
-            <div class="anniv-stage" id="annivStage-cards">
-                <div class="anniv-stage-scroll">
-                    <span class="anniv-eyebrow-chip" id="annivCardsProgressChip">روی هر کارت بزن تا باز شه ✨</span>
-                    <h2 class="anniv-stage-title" id="annivS3Title">چند تا راز کوچولو برای تو</h2>
-                    <p class="anniv-stage-sub" id="annivS3Sub">تک‌تک کارت‌ها رو لمس کن تا برگردن</p>
-
-                    <div class="anniv-flip-grid" id="annivFlipCardsGrid"></div>
-                </div>
-            </div>
-
-            <!-- مرحله ۴: نامه عاشقانه سالگرد با افکت تایپ -->
-            <div class="anniv-stage" id="annivStage-letter">
-                <div class="anniv-stage-scroll">
-                    <div class="anniv-letter-card">
-                        <div class="anniv-letter-ornament" aria-hidden="true">✦ ✦ ✦</div>
-                        <h2 class="anniv-letter-title" id="annivS4Title">نامه سالگرد آشناییمون</h2>
-                        <div class="anniv-letter-body" id="annivLetterTypedBody"></div>
-                        <div class="anniv-letter-sign" id="annivS4Sign" style="opacity: 0;">تا همیشه، مهدی</div>
-                        <button type="button" id="annivSkipTypeBtn" class="anniv-skip-type-btn" onclick="annivFinishLetterTyping()">
-                            <i class="fa-solid fa-forward"></i>
-                            <span id="annivS4SkipBtnText">نمایش کامل متن</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- مرحله ۵: سالن سینمای ویدیو -->
-            <div class="anniv-stage" id="annivStage-cinema">
-                <div class="anniv-stage-scroll anniv-cinema-scroll">
-                    <span class="anniv-eyebrow-chip"><i class="fa-solid fa-film"></i> سالن سینمای اختصاصی ما</span>
-                    <h2 class="anniv-stage-title" id="annivS5Title">این ویدیو رو فقط برای تو ساختم</h2>
-                    <p class="anniv-stage-sub" id="annivS5Sub">صداش رو زیاد کن و تا آخرش ببین ✨</p>
-
-                    <div class="anniv-cinema-frame" id="annivCinemaFrame">
-                        <video id="annivCinemaVideo" controls playsinline preload="metadata"></video>
-                        <div id="annivNoVideoNote" class="anniv-no-video-note" style="display: none;">
-                            <i class="fa-solid fa-clapperboard"></i>
-                            <span>هنوز ویدیویی آپلود نشده (از پنل مهدی می‌تونی آپلودش کنی)</span>
-                        </div>
-                    </div>
-
-                    <a id="annivDownloadVideoBtn" class="anniv-download-btn" href="#" download="anniversary-video.mp4" target="_blank" rel="noopener noreferrer" style="display: none;">
-                        <i class="fa-solid fa-download"></i>
-                        <span>ذخیره ویدیو روی گوشی</span>
-                    </a>
-                </div>
-            </div>
-
-            <!-- مرحله ۶: یادگاری سال دوم و پایان جشن -->
-            <div class="anniv-stage" id="annivStage-wish">
-                <div class="anniv-stage-scroll">
-                    <div class="anniv-wish-card">
-                        <div class="anniv-wish-crest">✨</div>
-                        <h2 class="anniv-stage-title" id="annivS6Title">یه یادگاری برای سال دوممون</h2>
-                        <p class="anniv-stage-sub" id="annivS6Sub">یه جمله یا آرزو برای سال جدیدمون بنویس که تا همیشه بمونه</p>
-
-                        <div id="annivWishFormBox" class="anniv-wish-form">
-                            <textarea id="annivWishTextarea" class="anniv-wish-textarea" rows="4" placeholder="اینجا بنویس قشنگم..."></textarea>
-                            <button type="button" id="annivWishSubmitBtn" class="anniv-gold-action-btn" onclick="submitAnniversaryWish()">
-                                <i class="fa-solid fa-paper-plane"></i>
-                                <span id="annivS6BtnText">ثبت یادگاری سال دوم</span>
-                            </button>
-                        </div>
-
-                        <div id="annivWishSavedBox" class="anniv-wish-saved-box" style="display: none;">
-                            <div class="anniv-saved-check"><i class="fa-solid fa-check"></i></div>
-                            <h3 id="annivS6ThanksTitle">ثبت شد قشنگم! ✨</h3>
-                            <blockquote id="annivWishSavedQuote"></blockquote>
-                            <p id="annivS6Closing" class="anniv-closing-note"></p>
-                            <div class="anniv-end-actions">
-                                <button type="button" class="anniv-ghost-btn" onclick="replayAnniversaryJourney()">
-                                    <i class="fa-solid fa-rotate-right"></i>
-                                    <span>دیدن دوباره از اول</span>
-                                </button>
-                                <button type="button" class="anniv-gold-action-btn" onclick="closeAnniversaryJourney()">
-                                    <span>بازگشت به برنامه</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- نوار ناوبری پایین مراحل (مخفی در مرحله قفل لمسی) -->
-        <footer class="anniv-journey-nav" id="annivJourneyNav" style="display: none;">
-            <button type="button" id="annivPrevBtn" class="anniv-nav-btn ghost" onclick="annivPrevStage()">
-                <i class="fa-solid fa-chevron-right"></i>
-                <span>قبلی</span>
-            </button>
-            <button type="button" id="annivNextBtn" class="anniv-nav-btn primary" onclick="annivNextStage()">
-                <span id="annivNextBtnText">مرحله بعدی</span>
-                <i class="fa-solid fa-chevron-left"></i>
-            </button>
-        </footer>
-    </div>
-</div>
-
 
 
 <script>

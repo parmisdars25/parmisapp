@@ -3922,8 +3922,6 @@ body.keyboard-open .chat-input-bar {
 }
 /* ==================== ۹. استایل‌های نسخه ۲۳ (فاز ۲): موتور ۵ تم زنده + یادداشت/سورپرایز + دنیای مدیریت مهدی ==================== */
 
-/* ---------- الف) تعریف ۵ تم زنده با متغیرهای CSS ---------- */
-
 /* ۱. تم ماه و طلایی (Obsidian & Gold — ستِ شمارنده مدت رابطه) */
 :root[data-theme="obsidian_gold"] {
     --bg-root: #050508;
@@ -4176,7 +4174,7 @@ body.keyboard-open .chat-input-bar {
     color: #f3d58d;
 }
 
-/* ---------- ب) بنر اطلاع‌رسانی و کارت یادداشت روزانه بالای هوم ---------- */
+/* بنر اطلاع‌رسانی و کارت یادداشت روزانه بالای هوم */
 .home-announcement-banner {
     display: flex;
     align-items: center;
@@ -4259,7 +4257,7 @@ body.keyboard-open .chat-input-bar {
     word-break: break-word;
 }
 
-/* ---------- ج) لایه درخشش و ستاره‌های پس‌زمینه (Ambient Layer) ---------- */
+/* لایه درخشش و ستاره‌های پس‌زمینه */
 .theme-ambient-layer {
     position: fixed;
     inset: 0;
@@ -4287,7 +4285,7 @@ body.keyboard-open .chat-input-bar {
     100% { transform: translateY(-18px) scale(1.15); opacity: 0.25; }
 }
 
-/* ---------- د) مدال سینمایی سورپرایز لحظه‌ای (Live Surprise Drop) ---------- */
+/* مدال سینمایی سورپرایز لحظه‌ای */
 .live-surprise-overlay {
     position: fixed;
     inset: 0;
@@ -4424,7 +4422,7 @@ body.keyboard-open .chat-input-bar {
     box-shadow: 0 8px 22px rgba(200, 155, 68, 0.32);
 }
 
-/* ---------- هـ) دنیای اختصاصی مدیریت مهدی (Mahdi Admin World) ---------- */
+/* دنیای اختصاصی مدیریت مهدی */
 .mahdi-admin-world {
     position: fixed;
     inset: 0;
@@ -4688,7 +4686,6 @@ body.keyboard-open .chat-input-bar {
     border-color: rgba(235, 208, 154, 0.3);
 }
 
-/* کارت‌های انتخاب تم */
 .admin-themes-grid {
     display: flex;
     flex-direction: column;
@@ -4776,7 +4773,6 @@ body.keyboard-open .chat-input-bar {
     color: #f0d38c;
 }
 
-/* فیلدها و دکمه‌های ادمین */
 .admin-field {
     display: flex;
     flex-direction: column;
@@ -4927,7 +4923,6 @@ body.keyboard-open .chat-input-bar {
     color: #fdf6e7;
 }
 
-/* سوییچ‌های مدرن ادمین */
 .admin-switches-list {
     display: flex;
     flex-direction: column;
@@ -5003,7 +4998,6 @@ body.keyboard-open .chat-input-bar {
     background: #161006;
 }
 
-/* داشبورد آمار */
 .admin-stats-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -5044,1074 +5038,215 @@ body.keyboard-open .chat-input-bar {
     flex-direction: column;
     gap: 9px;
 }
-/* ==================== ۱۰. استایل‌های نسخه ۲۴ (فاز ۳): تم سالگردی ویژه + کارت موقت هوم + سفر ۶ مرحله‌ای سالگرد ==================== */
-
-/* ارتقای تم «گالای سالگرد» (Anniversary Gala) به تم کاملاً جشن سالگرد (مخملی، شامپاینی-طلایی و درخشان) */
-:root[data-theme="anniversary_gala"] body {
-    background-color: #0b0612;
-    background-image:
-        radial-gradient(circle at 15% 12%, rgba(234, 182, 118, 0.16) 0%, transparent 42%),
-        radial-gradient(circle at 86% 18%, rgba(217, 108, 138, 0.14) 0%, transparent 40%),
-        radial-gradient(circle at 50% 92%, rgba(234, 182, 118, 0.12) 0%, transparent 50%);
+/* ==================== ۱۰. استایل‌های نسخه ۲۵: کارت هشتم «دنیای مجازی» + مدیریت گالری موزه در پنل مهدی ==================== */
+.virtual-world-square {
+    background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 52%, #eef2ff 100%);
+    border-color: rgba(14, 165, 233, 0.22);
 }
 
-:root[data-theme="anniversary_gala"] .app-container {
-    background: linear-gradient(170deg, #160e22 0%, #100a19 55%, #160d1f 100%);
-    border: 1px solid rgba(238, 198, 134, 0.28);
-    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.68), 0 0 40px rgba(234, 182, 118, 0.08);
+.card-icon-box.virtual-world-card {
+    background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+    color: #ffffff;
+    box-shadow: 0 6px 16px rgba(14, 165, 233, 0.24);
 }
 
-:root[data-theme="anniversary_gala"] .square-card {
-    background: linear-gradient(145deg, rgba(38, 25, 56, 0.92) 0%, rgba(25, 17, 38, 0.96) 100%);
-    border-color: rgba(238, 198, 134, 0.22);
-}
-
-:root[data-theme="anniversary_gala"] .square-card:hover {
-    border-color: rgba(238, 198, 134, 0.5);
-    box-shadow: 0 14px 32px -6px rgba(0, 0, 0, 0.68), 0 0 18px rgba(238, 198, 134, 0.14);
-}
-
-:root[data-theme="anniversary_gala"] .greeting-texts h1 {
-    background: linear-gradient(180deg, #fff8ea 0%, #f0cd8b 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
-
-/* ---------- الف) کارت موقت سالگرد روی صفحه هوم ---------- */
-.home-anniv-card {
-    position: relative;
-    overflow: hidden;
-    margin-bottom: 14px;
-    padding: 14px 15px;
-    border-radius: 22px;
-    background: linear-gradient(135deg, #1b1126 0%, #120b1a 52%, #231428 100%);
-    border: 1px solid rgba(238, 198, 134, 0.48);
-    box-shadow:
-        0 14px 32px -8px rgba(12, 6, 20, 0.55),
-        0 0 24px rgba(234, 182, 118, 0.14),
-        inset 0 1px 0 rgba(255, 240, 205, 0.24);
-    color: #fdf4e4;
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    gap: 11px;
-    flex-shrink: 0;
-    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
-}
-
-.home-anniv-card:active {
-    transform: scale(0.985);
-}
-
-.home-anniv-card.is-shake {
-    animation: annivGentleShake 0.42s ease;
-}
-
-@keyframes annivGentleShake {
-    0%, 100% { transform: translateX(0); }
-    20% { transform: translateX(-6px); }
-    45% { transform: translateX(6px); }
-    70% { transform: translateX(-4px); }
-}
-
-.home-anniv-shimmer {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(110deg, transparent 20%, rgba(246, 218, 160, 0.14) 50%, transparent 80%);
-    transform: translateX(-120%);
-    animation: annivCardShimmer 4.5s ease-in-out infinite;
-    pointer-events: none;
-}
-
-@keyframes annivCardShimmer {
-    0%, 55% { transform: translateX(-120%); }
-    100% { transform: translateX(130%); }
-}
-
-.home-anniv-top {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.home-anniv-badge {
-    font-size: 10.5px;
-    font-weight: 800;
-    color: #f3d796;
-    background: rgba(238, 198, 134, 0.14);
-    border: 1px solid rgba(238, 198, 134, 0.3);
-    padding: 3px 9px;
-    border-radius: 999px;
-}
-
-.home-anniv-status-chip {
+.card-stat-pill.virtual-world-pill {
+    background: #e0f2fe;
+    color: #0284c7;
+    border-color: rgba(14, 165, 233, 0.24);
     font-size: 10px;
-    font-weight: 800;
-    padding: 3px 8px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.09);
-    color: #e2d5c0;
 }
 
-.home-anniv-card.mode-live .home-anniv-status-chip {
-    background: linear-gradient(135deg, #c6973c 0%, #f1d48a 100%);
-    color: #161006;
+:root[data-theme="obsidian_gold"] .virtual-world-square,
+:root[data-theme="deep_night"] .virtual-world-square,
+:root[data-theme="anniversary_gala"] .virtual-world-square {
+    background: var(--bg-surface);
+    border-color: var(--border-subtle);
 }
 
-.home-anniv-main {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    gap: 12px;
+:root[data-theme="obsidian_gold"] .card-stat-pill.virtual-world-pill,
+:root[data-theme="deep_night"] .card-stat-pill.virtual-world-pill,
+:root[data-theme="anniversary_gala"] .card-stat-pill.virtual-world-pill {
+    background: var(--bg-subtle);
+    color: var(--accent-primary);
+    border-color: var(--border-subtle);
 }
 
-.home-anniv-crest {
-    width: 46px;
-    height: 46px;
-    border-radius: 16px;
-    background: linear-gradient(135deg, rgba(238, 198, 134, 0.24) 0%, rgba(217, 108, 138, 0.22) 100%);
-    border: 1px solid rgba(238, 198, 134, 0.45);
-    color: #f6dc9c;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 20px;
-    flex-shrink: 0;
-    box-shadow: 0 6px 18px rgba(234, 182, 118, 0.22);
+/* استایل تب دنیای مجازی داخل دنیای مدیریت مهدی */
+.admin-tab-btn.vw-tab-pill {
+    border-color: rgba(56, 189, 248, 0.36);
+    color: #bae6fd;
 }
 
-.home-anniv-texts {
-    flex: 1;
-    min-width: 0;
-}
-
-.home-anniv-texts h3 {
-    margin: 0 0 3px;
-    font-size: 14.5px;
-    font-weight: 800;
-    background: linear-gradient(180deg, #fff9ec 0%, #efd293 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
-
-.home-anniv-texts p {
-    margin: 0;
-    font-size: 11.8px;
-    color: #d6c5cf;
-    line-height: 1.5;
-}
-
-.home-anniv-countdown {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px;
-    padding: 8px 10px;
-    border-radius: 14px;
-    background: rgba(8, 5, 14, 0.58);
-    border: 1px solid rgba(238, 198, 134, 0.25);
-}
-
-.anniv-cd-box {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1px;
-}
-
-.anniv-cd-box span {
-    font-family: 'Cormorant Garamond', 'Georgia', serif;
-    font-size: 18px;
-    font-weight: 700;
-    color: #f8e6be;
-    line-height: 1;
-    font-variant-numeric: lining-nums tabular-nums;
-}
-
-.anniv-cd-box small {
-    font-size: 8.5px;
-    color: #bda9b8;
-    font-weight: 600;
-}
-
-.anniv-cd-sep {
-    font-size: 14px;
-    font-weight: 800;
-    color: rgba(238, 198, 134, 0.6);
-    padding-bottom: 10px;
-}
-
-.home-anniv-cta-row {
-    position: relative;
-    z-index: 1;
-    display: flex;
-}
-
-.home-anniv-cta-btn {
-    width: 100%;
-    padding: 10px 14px;
-    border-radius: 14px;
-    background: linear-gradient(135deg, #c6923c 0%, #f1d48a 52%, #e49aa9 100%);
-    color: #1a1008;
-    font-size: 12.8px;
-    font-weight: 900;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    box-shadow: 0 8px 20px rgba(212, 165, 82, 0.3);
-}
-
-/* ---------- ب) تجربه سینمایی ۶ مرحله‌ای سالگرد آشنایی ---------- */
-.anniv-journey-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 3300;
-    background:
-        radial-gradient(circle at 20% 10%, rgba(234, 182, 118, 0.18) 0%, transparent 42%),
-        radial-gradient(circle at 82% 88%, rgba(217, 108, 138, 0.18) 0%, transparent 45%),
-        linear-gradient(165deg, #140b1d 0%, #09060e 55%, #160c1b 100%);
-    color: #fdf4e6;
-    display: none;
-    justify-content: center;
-    align-items: center;
-    overflow: hidden;
-}
-
-.anniv-journey-overlay.active {
-    display: flex;
-    animation: fadeIn 0.3s ease;
-}
-
-.anniv-celebration-particles {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    overflow: hidden;
-    z-index: 2;
-}
-
-.anniv-burst-spark {
-    position: absolute;
-    pointer-events: none;
-    font-size: 20px;
-    animation: annivSparkBurst var(--b-dur, 2.2s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes annivSparkBurst {
-    0% { transform: translate(0, 0) scale(0.4) rotate(0deg); opacity: 1; }
-    100% { transform: translate(var(--bx, 0px), var(--by, -160px)) scale(1.2) rotate(260deg); opacity: 0; }
-}
-
-.anniv-journey-shell {
-    position: relative;
-    z-index: 3;
-    width: 100%;
-    max-width: 470px;
-    height: 100%;
-    max-height: 920px;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-}
-
-@media (min-width: 501px) {
-    .anniv-journey-shell {
-        height: 94vh;
-        border-radius: 30px;
-        border: 1px solid rgba(238, 198, 134, 0.28);
-        background: rgba(12, 7, 19, 0.82);
-        box-shadow: 0 32px 90px rgba(0, 0, 0, 0.78);
-    }
-}
-
-.anniv-journey-topbar {
-    padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    flex-shrink: 0;
-}
-
-.anniv-progress-bars {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    width: 100%;
-}
-
-.anniv-prog-seg {
-    flex: 1;
-    height: 3.5px;
-    border-radius: 99px;
-    background: rgba(255, 255, 255, 0.14);
-    overflow: hidden;
-}
-
-.anniv-prog-seg.done,
-.anniv-prog-seg.active {
-    background: linear-gradient(90deg, #d8a251 0%, #f5dc9f 60%, #e48fa8 100%);
-    box-shadow: 0 0 8px rgba(238, 198, 134, 0.55);
-}
-
-.anniv-topbar-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.anniv-step-indicator {
-    font-size: 11px;
-    font-weight: 700;
-    color: #d6c29d;
-}
-
-.anniv-preview-pill {
-    font-size: 10px;
-    font-weight: 800;
-    padding: 3px 9px;
-    border-radius: 99px;
-    background: rgba(245, 158, 11, 0.2);
-    color: #fcd34d;
-    border: 1px solid rgba(245, 158, 11, 0.4);
-}
-
-.anniv-close-btn {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    border: 1px solid rgba(238, 198, 134, 0.26);
-    background: rgba(255, 255, 255, 0.08);
-    color: #fdf4e6;
-    font-size: 14px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.anniv-stages-viewport {
-    flex: 1;
-    min-height: 0;
-    position: relative;
-    overflow: hidden;
-}
-
-.anniv-stage {
-    position: absolute;
-    inset: 0;
-    display: none;
-    flex-direction: column;
-    overflow: hidden;
-}
-
-.anniv-stage.active {
-    display: flex;
-    animation: annivStageIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes annivStageIn {
-    from { opacity: 0; transform: translateY(16px) scale(0.98); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-.anniv-stage-center {
-    flex: 1;
-    padding: 24px 22px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    gap: 14px;
-}
-
-.anniv-stage-scroll {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    padding: 12px 16px 24px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    text-align: center;
-}
-
-.anniv-eyebrow-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 14px;
-    border-radius: 999px;
-    background: rgba(238, 198, 134, 0.13);
-    border: 1px solid rgba(238, 198, 134, 0.35);
-    color: #f3d696;
-    font-size: 11.5px;
-    font-weight: 800;
-}
-
-.anniv-hero-title {
-    margin: 4px 0 0;
-    font-size: 24px;
-    font-weight: 900;
-    line-height: 1.4;
-    background: linear-gradient(180deg, #fffaf0 0%, #f2d493 62%, #d89b6e 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
-
-.anniv-hero-sub {
-    margin: 0;
-    max-width: 300px;
-    font-size: 13px;
-    line-height: 1.7;
-    color: #d6c5d0;
-}
-
-.anniv-stage-title {
-    margin: 0;
-    font-size: 19px;
-    font-weight: 900;
-    background: linear-gradient(180deg, #fffaf0 0%, #efd291 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
-
-.anniv-stage-sub {
-    margin: -4px 0 4px;
-    font-size: 12.5px;
-    color: #cbb9c9;
-    line-height: 1.6;
-}
-
-/* مرحله ۱: دکمه لمسی نگه دار */
-.anniv-hold-wrap {
-    margin-top: 18px;
-}
-
-.anniv-hold-btn {
-    position: relative;
-    width: 136px;
-    height: 136px;
-    border-radius: 50%;
-    border: none;
-    background: transparent;
-    padding: 0;
-    cursor: pointer;
-    user-select: none;
-    -webkit-user-select: none;
-    touch-action: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform 0.2s ease;
-}
-
-.anniv-hold-btn.holding {
-    transform: scale(0.94);
-}
-
-.anniv-hold-ring {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    transform: rotate(-90deg);
-}
-
-.anniv-ring-bg {
-    fill: none;
-    stroke: rgba(238, 198, 134, 0.22);
-    stroke-width: 4;
-}
-
-.anniv-ring-fill {
-    fill: none;
-    stroke: #f3d58d;
-    stroke-width: 5;
-    stroke-linecap: round;
-    stroke-dasharray: 339.292;
-    stroke-dashoffset: 339.292;
-    filter: drop-shadow(0 0 8px rgba(243, 213, 141, 0.8));
-}
-
-.anniv-hold-core {
-    width: 108px;
-    height: 108px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 30% 25%, #3a2344 0%, #190f22 70%);
-    border: 1.5px solid rgba(238, 198, 134, 0.5);
-    box-shadow: 0 0 36px rgba(234, 182, 118, 0.24), inset 0 1px 0 rgba(255, 240, 205, 0.25);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    color: #f6dc9c;
-}
-
-.anniv-hold-core i {
-    font-size: 26px;
-    filter: drop-shadow(0 0 10px rgba(246, 220, 156, 0.55));
-}
-
-.anniv-hold-core span {
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 800;
-    color: #fdf4e6;
-}
-
-/* مرحله ۲: آمار یک‌ساله Wrapped */
-.anniv-wrapped-grid {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-    margin-top: 4px;
-}
-
-.anniv-wrap-card {
-    background: linear-gradient(155deg, rgba(255, 255, 255, 0.06) 0%, rgba(238, 198, 134, 0.05) 100%);
-    border: 1px solid rgba(238, 198, 134, 0.22);
-    border-radius: 20px;
-    padding: 14px 11px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
-}
-
-.anniv-wrap-card.wide {
-    grid-column: 1 / -1;
-    background: linear-gradient(135deg, rgba(234, 182, 118, 0.16) 0%, rgba(217, 108, 138, 0.14) 100%);
-    border-color: rgba(238, 198, 134, 0.42);
-}
-
-.anniv-wrap-ic {
-    font-size: 20px;
-    margin-bottom: 2px;
-}
-
-.anniv-wrap-val {
-    font-family: 'Cormorant Garamond', 'Vazirmatn', serif;
-    font-size: 26px;
-    font-weight: 900;
-    line-height: 1.1;
-    background: linear-gradient(180deg, #fffaf0 0%, #efd291 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
-
-.anniv-wrap-lbl {
-    font-size: 11.5px;
-    font-weight: 800;
-    color: #f4e6d0;
-}
-
-.anniv-wrap-sub {
-    font-size: 10.5px;
-    color: #bcaab9;
-}
-
-.anniv-wrapped-footer {
-    margin: 6px 0 0;
-    font-size: 12.5px;
-    font-weight: 700;
-    color: #efd293;
-    line-height: 1.7;
-}
-
-/* مرحله ۳: کارت‌های مخفی سه‌بعدی */
-.anniv-flip-grid {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    margin-top: 4px;
-}
-
-.anniv-flip-card {
-    width: 100%;
-    min-height: 118px;
-    perspective: 1000px;
-    cursor: pointer;
-}
-
-.anniv-flip-inner {
-    position: relative;
-    width: 100%;
-    min-height: 118px;
-    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-    transform-style: preserve-3d;
-}
-
-.anniv-flip-card.flipped .anniv-flip-inner {
-    transform: rotateY(180deg);
-}
-
-.anniv-flip-face {
-    position: absolute;
-    inset: 0;
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
-    border-radius: 20px;
-    padding: 15px 16px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-}
-
-.anniv-flip-front {
-    background: linear-gradient(145deg, rgba(42, 26, 62, 0.92) 0%, rgba(22, 13, 34, 0.96) 100%);
-    border: 1px solid rgba(238, 198, 134, 0.36);
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
-}
-
-.anniv-flip-front .flip-ic {
-    font-size: 24px;
-}
-
-.anniv-flip-front strong {
-    font-size: 14px;
-    font-weight: 800;
-    color: #fdf4e4;
-}
-
-.anniv-flip-front small {
-    font-size: 10.5px;
-    color: #d9be89;
-}
-
-.anniv-flip-back {
-    position: relative;
-    transform: rotateY(180deg);
-    background: linear-gradient(145deg, rgba(234, 182, 118, 0.18) 0%, rgba(36, 20, 48, 0.96) 100%);
-    border: 1.5px solid rgba(243, 213, 141, 0.65);
-    box-shadow: 0 12px 30px rgba(212, 165, 82, 0.18);
-    text-align: center;
-}
-
-.anniv-flip-back .flip-back-title {
-    font-size: 11px;
-    font-weight: 800;
-    color: #f3d58d;
-}
-
-.anniv-flip-back p {
-    margin: 0;
-    font-size: 13px;
-    line-height: 1.7;
-    color: #fff8ed;
-    white-space: pre-wrap;
-    word-break: break-word;
-}
-
-/* مرحله ۴: نامه سالگرد */
-.anniv-letter-card {
-    width: 100%;
-    padding: 22px 18px;
-    border-radius: 26px;
-    background: linear-gradient(160deg, rgba(35, 22, 48, 0.94) 0%, rgba(16, 10, 24, 0.98) 100%);
-    border: 1px solid rgba(238, 198, 134, 0.42);
-    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 240, 205, 0.18);
-    text-align: right;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.anniv-letter-ornament {
-    text-align: center;
-    font-size: 12px;
-    letter-spacing: 6px;
-    color: #e6c278;
-}
-
-.anniv-letter-title {
-    margin: 0;
-    text-align: center;
-    font-size: 17px;
-    font-weight: 900;
-    color: #f8e5bd;
-}
-
-.anniv-letter-body {
-    font-size: 14px;
-    line-height: 2;
-    color: #f2e8dc;
-    white-space: pre-wrap;
-    word-break: break-word;
-    min-height: 120px;
-}
-
-.anniv-letter-body.typing::after {
-    content: '▍';
-    color: #f3d58d;
-    margin-right: 2px;
-    animation: relSepBlink 0.7s infinite alternate;
-}
-
-.anniv-letter-sign {
-    text-align: left;
-    font-size: 13px;
-    font-weight: 800;
-    color: #f0cf89;
-    padding-top: 6px;
-    border-top: 1px dashed rgba(238, 198, 134, 0.25);
-    transition: opacity 0.4s ease;
-}
-
-.anniv-skip-type-btn {
-    align-self: center;
-    padding: 7px 14px;
-    border-radius: 99px;
-    border: 1px solid rgba(238, 198, 134, 0.3);
-    background: rgba(255, 255, 255, 0.06);
-    color: #f2d79c;
-    font-family: inherit;
-    font-size: 11.5px;
-    font-weight: 700;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-
-/* مرحله ۵: سالن سینمای ویدیو */
-.anniv-cinema-frame {
-    width: 100%;
-    border-radius: 22px;
-    overflow: hidden;
-    background: #040307;
-    border: 1.5px solid rgba(238, 198, 134, 0.48);
-    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.75), 0 0 36px rgba(234, 182, 118, 0.18);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 220px;
-}
-
-.anniv-cinema-frame video {
-    width: 100%;
-    max-height: 58dvh;
-    display: block;
-    background: #000000;
-}
-
-.anniv-no-video-note {
-    padding: 40px 20px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    color: #b7a5b7;
-    font-size: 12.5px;
-}
-
-.anniv-no-video-note i {
-    font-size: 32px;
-    color: #e6c278;
-}
-
-.anniv-download-btn {
-    padding: 10px 18px;
-    border-radius: 14px;
-    border: 1px solid rgba(238, 198, 134, 0.35);
-    background: rgba(238, 198, 134, 0.12);
-    color: #f6dc9c;
-    text-decoration: none;
-    font-size: 12.5px;
-    font-weight: 800;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-}
-
-/* مرحله ۶: یادگاری سال دوم */
-.anniv-wish-card {
-    width: 100%;
-    padding: 22px 18px;
-    border-radius: 26px;
-    background: linear-gradient(160deg, rgba(36, 22, 50, 0.94) 0%, rgba(16, 10, 24, 0.98) 100%);
-    border: 1px solid rgba(238, 198, 134, 0.4);
-    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-}
-
-.anniv-wish-crest {
-    width: 56px;
-    height: 56px;
-    border-radius: 18px;
-    background: rgba(238, 198, 134, 0.16);
-    border: 1px solid rgba(238, 198, 134, 0.4);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 26px;
-}
-
-.anniv-wish-form {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.anniv-wish-textarea {
-    width: 100%;
-    padding: 12px 14px;
-    border-radius: 16px;
-    border: 1px solid rgba(238, 198, 134, 0.3);
-    background: rgba(8, 5, 14, 0.72);
-    color: #fdf4e6;
-    font-family: inherit;
-    font-size: 15px;
-    line-height: 1.7;
-    resize: vertical;
-    outline: none;
-}
-
-.anniv-wish-textarea:focus {
-    border-color: #f3d58d;
-}
-
-.anniv-gold-action-btn {
-    width: 100%;
-    padding: 12px 16px;
-    border-radius: 15px;
-    border: none;
-    background: linear-gradient(135deg, #c6923c 0%, #f1d48a 100%);
-    color: #181006;
-    font-family: inherit;
-    font-size: 13.5px;
-    font-weight: 900;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    box-shadow: 0 8px 22px rgba(200, 150, 62, 0.34);
-}
-
-.anniv-ghost-btn {
-    width: 100%;
-    padding: 11px 14px;
-    border-radius: 14px;
-    border: 1px solid rgba(238, 198, 134, 0.3);
-    background: rgba(255, 255, 255, 0.06);
-    color: #f4e6cc;
-    font-family: inherit;
-    font-size: 12.5px;
-    font-weight: 700;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-}
-
-.anniv-wish-saved-box {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-}
-
-.anniv-saved-check {
-    width: 46px;
-    height: 46px;
-    border-radius: 50%;
-    background: rgba(16, 185, 129, 0.2);
-    border: 1.5px solid #34d399;
-    color: #34d399;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-}
-
-.anniv-wish-saved-box h3 {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 800;
-    color: #f6dc9c;
-}
-
-.anniv-wish-saved-box blockquote {
-    margin: 0;
-    width: 100%;
-    padding: 12px 14px;
-    border-radius: 14px;
-    background: rgba(238, 198, 134, 0.1);
-    border-right: 3px solid #f0cf89;
-    color: #fff6e8;
-    font-size: 13.5px;
-    line-height: 1.7;
-    text-align: right;
-    white-space: pre-wrap;
-}
-
-.anniv-closing-note {
-    margin: 2px 0 4px;
-    font-size: 12.5px;
-    color: #d6c5d0;
-    line-height: 1.65;
-}
-
-.anniv-end-actions {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-top: 4px;
-}
-
-/* نوار ناوبری پایین مراحل */
-.anniv-journey-nav {
-    padding: 10px 16px calc(16px + env(safe-area-inset-bottom, 0px));
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    border-top: 1px solid rgba(238, 198, 134, 0.14);
-    background: rgba(10, 6, 16, 0.88);
-    backdrop-filter: blur(12px);
-    flex-shrink: 0;
-}
-
-.anniv-nav-btn {
-    padding: 11px 18px;
-    border-radius: 14px;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 800;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-}
-
-.anniv-nav-btn.ghost {
-    border: 1px solid rgba(238, 198, 134, 0.25);
-    background: rgba(255, 255, 255, 0.05);
-    color: #e8d8bd;
-}
-
-.anniv-nav-btn.primary {
-    flex: 1;
-    border: none;
-    background: linear-gradient(135deg, #c6923c 0%, #f1d48a 100%);
-    color: #181006;
-    box-shadow: 0 6px 18px rgba(200, 150, 62, 0.3);
-}
-
-/* ---------- ج) استایل‌های تب ۵ دنیای مدیریت مهدی (سالگرد آشنایی) ---------- */
-.admin-tab-btn.anniv-tab-pill {
-    border-color: rgba(238, 198, 134, 0.36);
-    color: #f3d58d;
-}
-
-.anniv-admin-hero-card {
-    background: linear-gradient(145deg, rgba(234, 182, 118, 0.12) 0%, rgba(217, 108, 138, 0.09) 100%);
-    border-color: rgba(238, 198, 134, 0.34);
-}
-
-.admin-mode-segment {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
-}
-
-.admin-mode-btn {
-    padding: 10px 6px;
-    border-radius: 13px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(8, 8, 14, 0.55);
-    color: #bfb49d;
-    font-family: inherit;
-    font-size: 11px;
-    font-weight: 800;
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    transition: all 0.2s ease;
-}
-
-.admin-mode-btn.active {
-    background: linear-gradient(135deg, rgba(212, 175, 55, 0.26) 0%, rgba(235, 208, 154, 0.14) 100%);
-    border-color: #f0d38c;
+.admin-tab-btn.vw-tab-pill.active {
+    border-color: rgba(235, 208, 154, 0.6);
     color: #fdf6e7;
 }
 
-.admin-tracker-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
+.vw-admin-hero {
+    background: linear-gradient(145deg, rgba(56, 189, 248, 0.12) 0%, rgba(234, 182, 118, 0.10) 100%);
+    border-color: rgba(235, 208, 154, 0.32);
 }
 
-.admin-tracker-item {
-    background: rgba(8, 8, 14, 0.52);
-    border: 1px solid rgba(235, 208, 154, 0.14);
-    border-radius: 14px;
-    padding: 9px 11px;
+.admin-vw-picker {
+    width: 100%;
+    min-height: 155px;
+    max-height: 230px;
+    border-radius: 16px;
+    border: 1.5px dashed rgba(235, 208, 154, 0.36);
+    background: rgba(8, 8, 14, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.admin-vw-picker:hover {
+    border-color: #f0d38c;
+    background: rgba(235, 208, 154, 0.08);
+}
+
+.admin-vw-picker-placeholder {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    align-items: center;
+    gap: 6px;
+    padding: 18px;
+    text-align: center;
+    color: #e6d5b8;
 }
 
-.admin-tracker-item span {
-    font-size: 10.5px;
+.admin-vw-picker-placeholder i {
+    font-size: 28px;
+    color: #f0d38c;
+}
+
+.admin-vw-picker-placeholder span {
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.admin-vw-picker-placeholder small {
+    font-size: 10.8px;
     color: #9e9482;
 }
 
-.admin-tracker-item strong {
-    font-size: 12.5px;
-    font-weight: 800;
-    color: #f4dfb2;
+.admin-vw-preview-img {
+    width: 100%;
+    height: 100%;
+    max-height: 230px;
+    object-fit: cover;
+    display: block;
 }
 
-.admin-tracker-wish-box {
-    background: rgba(235, 208, 154, 0.08);
-    border: 1px solid rgba(235, 208, 154, 0.2);
-    border-radius: 14px;
-    padding: 10px 12px;
+.admin-upload-progress {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.admin-tracker-wish-box small {
-    font-size: 10.5px;
-    color: #c5b493;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px;
+    border-radius: 12px;
+    background: rgba(235, 208, 154, 0.14);
+    color: #f3d58d;
+    font-size: 12px;
     font-weight: 700;
 }
 
-.admin-tracker-wish-box div {
-    font-size: 12.8px;
-    color: #fdf5e6;
-    line-height: 1.6;
-    white-space: pre-wrap;
+.admin-vw-gallery-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.admin-vw-empty {
+    text-align: center;
+    font-size: 12px;
+    color: #9e9482;
+    padding: 14px 8px;
+}
+
+.admin-vw-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px;
+    border-radius: 16px;
+    background: rgba(8, 8, 14, 0.58);
+    border: 1px solid rgba(235, 208, 154, 0.18);
+}
+
+.admin-vw-thumb {
+    width: 58px;
+    height: 58px;
+    border-radius: 12px;
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    flex-shrink: 0;
+}
+
+.admin-vw-item-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.admin-vw-item-info strong {
+    font-size: 13px;
+    font-weight: 800;
+    color: #fdf6e7;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.admin-vw-item-info small {
+    font-size: 11px;
+    color: #a39a89;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.admin-vw-item-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.admin-vw-icon-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.06);
+    color: #e6d8be;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+}
+
+.admin-vw-icon-btn.danger {
+    color: #fca5a5;
+    border-color: rgba(239, 68, 68, 0.3);
+    background: rgba(239, 68, 68, 0.12);
+}
+
+.admin-vw-lantern-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed rgba(235, 208, 154, 0.16);
+    font-size: 12px;
+    color: #c5b89e;
 }
 
 .admin-mini-reset-btn {
@@ -6134,6 +5269,15 @@ body.keyboard-open .chat-input-bar {
     color: #fca5a5;
     background: rgba(239, 68, 68, 0.12);
 }
+/* گرید ۲ و ۳ ستونه برای ویرایشگر متن‌های دنیای مجازی در پنل مهدی */
+.admin-sub-divider {
+    font-size: 11px;
+    font-weight: 800;
+    color: #f0d38c;
+    padding: 6px 0 2px;
+    margin-top: 4px;
+    border-top: 1px dashed rgba(235, 208, 154, 0.18);
+}
 
 .admin-two-col {
     display: grid;
@@ -6141,99 +5285,22 @@ body.keyboard-open .chat-input-bar {
     gap: 8px;
 }
 
+.admin-three-col {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+}
+
 @media (max-width: 390px) {
-    .admin-two-col {
-        grid-template-columns: 1fr;
+    .admin-two-col,
+    .admin-three-col {
+        grid-template-columns: repeat(2, 1fr);
     }
 }
-
-.admin-flip-editor-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.admin-flip-editor-item {
+/* باکس سوییچ اختصاصی فعال/غیرفعال کردن کارت دنیای مجازی فقط برای پارمیس */
+.vw-parmis-toggle-box {
+    padding: 10px 12px !important;
+    border-radius: 15px;
     background: rgba(8, 8, 14, 0.56);
-    border: 1px solid rgba(235, 208, 154, 0.2);
-    border-radius: 16px;
-    padding: 11px;
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-}
-
-.admin-flip-editor-top {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-}
-
-.admin-flip-icon-inp {
-    width: 48px !important;
-    text-align: center;
-    font-size: 17px !important;
-    padding: 8px 4px !important;
-    flex-shrink: 0;
-}
-
-.admin-video-upload-box {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.admin-upload-progress {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 9px;
-    border-radius: 12px;
-    background: rgba(235, 208, 154, 0.12);
-    color: #f3d58d;
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.admin-video-preview-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    align-items: flex-end;
-}
-
-.admin-video-preview-wrap video {
-    width: 100%;
-    max-height: 220px;
-    border-radius: 14px;
-    background: #000000;
-    border: 1px solid rgba(235, 208, 154, 0.26);
-}
-
-.admin-publish-insta-box {
-    margin-top: 6px;
-    padding: 12px;
-    border-radius: 16px;
-    background: rgba(225, 29, 72, 0.08);
-    border: 1px dashed rgba(244, 63, 94, 0.4);
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-}
-
-.admin-publish-insta-head {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 12.5px;
-    color: #fda4af;
-}
-
-.admin-save-sticky-wrap {
-    position: sticky;
-    bottom: 0;
-    padding-top: 8px;
-    padding-bottom: 4px;
-    background: linear-gradient(180deg, transparent 0%, rgba(10, 10, 16, 0.96) 35%);
+    border: 1px solid rgba(235, 208, 154, 0.24);
 }

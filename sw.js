@@ -1,5 +1,5 @@
-// ==================== Service Worker — ParmisApp (نسخه ۲۴.۰ — فاز ۳: بخش موقت و سینمایی سالگرد آشنایی) ====================
-const CACHE_NAME = 'parmisapp-static-v24-0';
+// ==================== Service Worker — ParmisApp (نسخه ۲۵.۰ — دنیای مجازی سه‌بعدی + موزه سفید خاطرات) ====================
+const CACHE_NAME = 'parmisapp-static-v25-5';
 const CORE_ASSETS = [
     './',
     './index.html',
@@ -9,6 +9,9 @@ const CORE_ASSETS = [
     './game-draw.html',
     './game-draw.css',
     './game-draw.js',
+    './world-3d.html',
+    './world-3d.css',
+    './world-3d.js',
     './manifest.json',
     './icon-192.png',
     './icon-512.png',
