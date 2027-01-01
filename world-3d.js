@@ -84,7 +84,35 @@ const DEFAULT_VW_TEXTS = {
     rotatePhoneText: 'پارمیس جونم گوشیتو افقی کن خوشگلم',
     benchSitText: 'نشستن روی نیمکت زیر ماه',
     benchStandText: 'بلند شدن از نیمکت',
-    cameraHintText: 'برای چرخوندن دوربین صفحه رو بکش • برای دیدن تابلوها روشون بزن'
+    cameraHintText: 'برای چرخوندن دوربین صفحه رو بکش • برای دیدن تابلوها روشون بزن',
+    btnTease: 'کتک‌کاری',
+    teaseBiteLabel: 'گاز گرفتن',
+    teaseSlapLabel: 'زدن تو صورت',
+    teaseBeatLabel: 'کتک زدن',
+    teasePinchLabel: 'بشگون گرفتن',
+    teaseKnifeLabel: 'تهدید با چاقو',
+    teaseBiteReact: 'آیییی چرا گاز می‌گیری خب!',
+    teaseSlapReact: 'آیییی صورتم! دردم اومد خب!',
+    teaseBeatReact: 'باشه غلط کردم دیگه نزن!',
+    teasePinchReact: 'آخ! بشگون نگیر دردم گرفت!',
+    teaseKnifeReact: 'دست‌ها بالاست! تسلیمم نکش منو!',
+    doorTitle: 'به زودی باز میشه...',
+    doorLockedToast: 'پشت این در یه دنیای بزرگ‌تر در حال ساخته... به زودی باز میشه ✨',
+    btnRomance: 'دلبری',
+    orbitStopBtnText: 'بسه دیگه! سرم گیج رفت 😂',
+    romKneelLabel: 'زانو و بوس دست',
+    romKneelReact: 'وای مهدی خجالتم دادی!',
+    romOrbitLabel: 'دورت بگردم',
+    romOrbitMahdiText: 'دورت بگردم الهی!',
+    romOrbitReact: 'وای سرم گیج رفت دیوونه! بسه دیگه 😂',
+    romRoseLabel: 'تقدیم گل رز',
+    romRoseReact: 'وای مرسی قشنگم! چه گلی!',
+    romForeheadLabel: 'بوس پیشونی',
+    romForeheadReact: 'آروم شدم کنارت...',
+    romPatLabel: 'ناز کردن',
+    romPatReact: 'آخیش... چقدر حس خوبیه',
+    romSpinLabel: 'بغل و چرخوندن',
+    romSpinReact: 'واااای مهدی منو بذار زمین! 😂'
 };
 
 const DEFAULT_OUTFITS = {
@@ -122,16 +150,11 @@ let lecternPos;
 let benchPos;
 let lanternCeremony = null; // انیمیشن رهاسازی دودستی دونفره فانوس آرزو
 
-// رفرنس‌های آینه دیواری واقعی با بازتاب زنده (Planar Reflection)
-const WALL_MIRROR_Z = 12.90;
-let wallMirrorGroup = null;
-let mirrorPlaqueMesh = null;
-let mirrorRenderTarget = null;
-let mirrorCamera = null;
-let mirrorTextureMatrix = null;
-let mirrorBiasMatrix = null;
-let mirrorShaderUniforms = null;
-let mirrorHideOnRender = [];
+// رفرنس‌های درِ دولنگه شیشه‌ای-طلایی دنیای جدید (جایگزین آینه برای سبک‌تر شدن اجرا!)
+const WALL_DOOR_Z = 12.90;
+let worldDoorGroup = null;
+let doorPlaqueMesh = null;
+let doorHitMesh = null;
 
 const MIN_AVATAR_DIST = 0.78; // فاصله فیزیکی جامد بین دو شخصیت (رد نشدن از هم)
 
@@ -148,7 +171,8 @@ const myState = {
     emoteUntil: 0,
     blushUntil: 0,
     holdingHands: false,
-    isLeader: false
+    isLeader: false,
+    handLeaderSeq: 0
 };
 const partnerState = {
     online: false,
@@ -165,11 +189,35 @@ const partnerState = {
     emote: null,
     emoteUntil: 0,
     blushUntil: 0,
-    holdingHands: false
+    holdingHands: false,
+    isLeader: false,
+    handLeaderSeq: 0
 };
+
+const HAND_HOLD_DIST = 0.67; // فاصله دقیق شونه‌به‌شونه برای قفل شدن دو دست با اختلاف قد واقعی ۱۸۶ و ۱۶۰
+// نسبت قد واقعی: مهدی ۱۸۶ سانتی‌متر (1.860m) و پارمیس ۱۶۰ سانتی‌متر (1.600m) -> نسبت دقیق 1.1625
+const AVATAR_HEIGHT_SCALE = {
+    'مهدی': 1.066,
+    'پارمیس': 0.917
+};
+function getAvatarHeightScale(roleName) {
+    return AVATAR_HEIGHT_SCALE[roleName] || 1.0;
+}
 
 // موتور انیمیشن دو نفره واقع‌گرایانه (بغل و بوس نزدیک با فازهای نزدیک شدن -> اجرا -> عقب‌نشینی نرم)
 let coupleAnim = null;
+// موتور انیمیشن‌های شوخی و کتک‌کاری اختصاصی پارمیس (گاز، سیلی، کتک رگباری، بشگون، تهدید با چاقو)
+let teaseAnim = null;
+// موتور انیمیشن‌های دلبری اختصاصی مهدی (۶ حرکت دو‌نفره سینک‌شده + چرخش پیوسته دورت بگردم)
+let romanceAnim = null;
+// لرزش نرم دوربین در لحظه ضربه
+let camShakeUntil = 0;
+let camShakeIntensity = 0;
+
+function triggerCameraShake(intensity = 0.10, durationMs = 200) {
+    camShakeIntensity = Math.max(camShakeIntensity, intensity);
+    camShakeUntil = Math.max(camShakeUntil, performance.now() + durationMs);
+}
 // { type: 'hug' | 'close_kiss', initiator: 'مهدی'|'پارمیس', startTime, midX, midZ, angle,
 //   myStartX, myStartZ, partnerStartX, partnerStartZ, heartSpawned, lastHeartPulse }
 
@@ -205,7 +253,29 @@ function applyEditableTextsUI() {
     setTxt('memoriesWorldTitle', t.memoriesTitle);
     setTxt('rotatePhoneText', t.rotatePhoneText);
     setTxt('cameraHintText', t.cameraHintText);
-    updateMirrorPlaqueTexture(t.mirrorTitle);
+    setTxt('teaseBtnLabel', t.btnTease);
+    setTxt('teaseBiteLabel', t.teaseBiteLabel);
+    setTxt('teaseSlapLabel', t.teaseSlapLabel);
+    setTxt('teaseBeatLabel', t.teaseBeatLabel);
+    setTxt('teasePinchLabel', t.teasePinchLabel);
+    setTxt('teaseKnifeLabel', t.teaseKnifeLabel);
+    const teaseBtn = document.getElementById('btnTease');
+    if (teaseBtn) {
+        teaseBtn.style.display = (currentUser === 'پارمیس') ? 'flex' : 'none';
+    }
+    setTxt('romanceBtnLabel', t.btnRomance);
+    setTxt('romKneelLabel', t.romKneelLabel);
+    setTxt('romOrbitLabel', t.romOrbitLabel);
+    setTxt('romRoseLabel', t.romRoseLabel);
+    setTxt('romForeheadLabel', t.romForeheadLabel);
+    setTxt('romPatLabel', t.romPatLabel);
+    setTxt('romSpinLabel', t.romSpinLabel);
+    const romanceBtn = document.getElementById('btnRomance');
+    if (romanceBtn) {
+        romanceBtn.style.display = (currentUser === 'مهدی') ? 'flex' : 'none';
+    }
+    updateOrbitStopBannerUI();
+    updateDoorPlaqueTexture(t.doorTitle);
 
     const chatInp = document.getElementById('worldChatInput');
     if (chatInp) chatInp.placeholder = t.chatPlaceholder;
@@ -224,14 +294,22 @@ function createWhiteMarbleFloorTexture() {
     c.height = 512;
     const g = c.getContext('2d');
 
-    // مرمر سفید-مرواریدی روشن با کنتراست ملایم (تا کف با دیوار سفید ادغام نشود)
-    g.fillStyle = '#eceff5';
+    // سنگ گرم و کمی کدرتر گالری (تراورتن مرمری ملایم) تا آواتارها، سایه‌ها و چاقوی پارمیس کاملاً واضح دیده شوند!
+    g.fillStyle = '#cfc8bc';
     g.fillRect(0, 0, 512, 512);
 
-    // رگه‌های ظریف مرمر نقره‌ای-طلایی
-    g.strokeStyle = 'rgba(170, 180, 198, 0.34)';
+    // بافت سنگی مات با تنوع ملایم
+    for (let ti = 0; ti < 4; ti++) {
+        const tx = (ti % 2) * 256;
+        const ty = Math.floor(ti / 2) * 256;
+        g.fillStyle = (ti % 3 === 0) ? 'rgba(160, 148, 132, 0.14)' : 'rgba(245, 240, 232, 0.12)';
+        g.fillRect(tx, ty, 256, 256);
+    }
+
+    // رگه‌های ظریف سنگی گرم
+    g.strokeStyle = 'rgba(132, 122, 108, 0.30)';
     g.lineWidth = 2;
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 18; i++) {
         g.beginPath();
         let px = Math.random() * 512;
         let py = Math.random() * 512;
@@ -244,8 +322,8 @@ function createWhiteMarbleFloorTexture() {
         g.stroke();
     }
 
-    // خطوط سنگفرش گالری تمیز و واضح
-    g.strokeStyle = 'rgba(176, 188, 206, 0.55)';
+    // خطوط سنگفرش گالری تمیز و خوانا
+    g.strokeStyle = 'rgba(128, 118, 104, 0.52)';
     g.lineWidth = 2;
     g.strokeRect(0, 0, 256, 256);
     g.strokeRect(256, 0, 256, 256);
@@ -473,13 +551,14 @@ function spawn3DCelebrationFX(centerPos, theme = 'hug', count = 10) {
         hug: [0xf472b6, 0xfbcfe8, 0xfde68a, 0x93c5fd],
         kiss: [0xf43f5e, 0xfb7185, 0xfde68a, 0xfbcfe8],
         hands: [0xfde68a, 0x93c5fd, 0xf9a8d4],
-        dance: [0xfde68a, 0xc4b5fd, 0xf9a8d4, 0x7dd3fc]
+        dance: [0xfde68a, 0xc4b5fd, 0xf9a8d4, 0x7dd3fc],
+        hit: [0xfbbf24, 0xf97316, 0xf43f5e, 0xfef08a]
     };
     const colors = paletteMap[theme] || paletteMap.hug;
     const now = performance.now();
 
     for (let i = 0; i < count; i++) {
-        const isHeart = (theme === 'hug' || theme === 'kiss') ? (i % 2 === 0) : (i % 3 === 0);
+        const isHeart = (theme === 'hit') ? false : ((theme === 'hug' || theme === 'kiss') ? (i % 2 === 0) : (i % 3 === 0));
         const col = colors[i % colors.length];
         const mesh = isHeart ? create3DHeartMesh(col, 0.075 + Math.random() * 0.055) : create3DStarMesh(col, 0.05 + Math.random() * 0.04);
 
@@ -533,23 +612,29 @@ function buildCuteAngelWings() {
     const wingsContainer = new THREE.Group();
     wingsContainer.position.set(0, 1.00, -0.235);
 
-    // لایه بیرونی حاشیه طلایی شامپاینی برای تفکیک ۱۰۰٪ واضح روی پس‌زمینه سفید موزه
-    const goldRimMat = new THREE.MeshLambertMaterial({
-        color: 0xd9b066,
-        emissive: 0x6b4c18,
-        emissiveIntensity: 0.22
+    // حاشیه ظریف سفید-نقره‌ای یخی برای تفکیک تمیز لبه‌های بیرونی بال
+    const outerRimMat = new THREE.MeshLambertMaterial({
+        color: 0xe6eef8,
+        emissive: 0xdbe5f2,
+        emissiveIntensity: 0.28
     });
-    // پرهای اصلی سفید صدفی-گلبهی بسیار لطیف (سفیدِ گرم تا توی دیوار سفید گم نشود)
+    // پرهای اصلی سفید برفی درخشان و خالص
     const wingPearlMat = new THREE.MeshLambertMaterial({
-        color: 0xf7e7dc,
-        emissive: 0xf5d9c6,
-        emissiveIntensity: 0.16
+        color: 0xffffff,
+        emissive: 0xf8fafc,
+        emissiveIntensity: 0.40
     });
-    // لایه داخلی پرهای روشن‌تر برای عمق و برجستگی
+    // لایه وسطی طلایی بسیار ظریف و لطیف (شامپاینی-طلایی خیلی ریز وسط بال!)
+    const wingMidGoldMat = new THREE.MeshLambertMaterial({
+        color: 0xf3d586,
+        emissive: 0xd4a93a,
+        emissiveIntensity: 0.28
+    });
+    // لایه داخلی پرهای سفیدِ نورانی روی لایه طلایی (تا فقط خط طلایی خیلی ریز وسط بال بدرخشد)
     const wingInnerMat = new THREE.MeshLambertMaterial({
-        color: 0xfff8f2,
-        emissive: 0xffe9d6,
-        emissiveIntensity: 0.18
+        color: 0xffffff,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.48
     });
 
     function createSingleWing(sideSign) {
@@ -573,20 +658,26 @@ function buildCuteAngelWings() {
         });
         baseGeo.translate(0, 0, -0.016);
 
-        // قاب طلایی ظریف دقیقاً پشت و دور لبه‌ی بال
-        const rimMesh = new THREE.Mesh(baseGeo, goldRimMat);
-        rimMesh.scale.set(1.06, 1.06, 0.82);
-        rimMesh.position.set(-0.008 * sideSign, 0, 0.003);
+        // قاب سفید-یخی ظریف دور لبه‌ی بیرونی بال
+        const rimMesh = new THREE.Mesh(baseGeo, outerRimMat);
+        rimMesh.scale.set(1.05, 1.05, 0.82);
+        rimMesh.position.set(-0.007 * sideSign, 0, 0.003);
         pivot.add(rimMesh);
 
-        // بدنه اصلی صدفی-شیری بال
+        // بدنه اصلی سفید برفی بال
         const mainMesh = new THREE.Mesh(baseGeo, wingPearlMat);
         pivot.add(mainMesh);
 
-        // لایه پر داخلی روشن برای عمق کیوت
+        // لایه وسطی با طلایی خیلییی ریز و لطیف
+        const midGoldMesh = new THREE.Mesh(baseGeo, wingMidGoldMat);
+        midGoldMesh.scale.set(0.71, 0.71, 1.22);
+        midGoldMesh.position.set(0.042 * sideSign, 0.018, -0.010);
+        pivot.add(midGoldMesh);
+
+        // لایه داخلی سفیدِ درخشان روی آن (باعث میشه طلایی دقیقاً به شکل یه هاله/حاشیه خیلی ریز وسط بال دیده بشه!)
         const innerMesh = new THREE.Mesh(baseGeo, wingInnerMat);
-        innerMesh.scale.set(0.66, 0.66, 1.25);
-        innerMesh.position.set(0.045 * sideSign, 0.02, -0.012);
+        innerMesh.scale.set(0.64, 0.64, 1.32);
+        innerMesh.position.set(0.048 * sideSign, 0.022, -0.014);
         pivot.add(innerMesh);
 
         pivot.rotation.y = -0.34 * sideSign;
@@ -602,9 +693,11 @@ function buildCuteAngelWings() {
 // ==================== ساخت آواتار سه‌بعدی اصلاح‌شده با صورت کاملاً واضح + مفصل آرنج ====================
 function createAvatarMesh(roleName, outfit) {
     const isFemale = (roleName === 'پارمیس');
+    const heightScale = getAvatarHeightScale(roleName);
     const cfg = { ...(DEFAULT_OUTFITS[roleName] || DEFAULT_OUTFITS['مهدی']), ...(outfit || {}) };
 
     const root = new THREE.Group();
+    root.scale.setScalar(heightScale);
 
     // سایه نرم زیر پا
     const shadow = new THREE.Mesh(
@@ -629,24 +722,44 @@ function createAvatarMesh(roleName, outfit) {
     const blushMat = new THREE.MeshBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.42 });
     const mouthMat = new THREE.MeshBasicMaterial({ color: 0xc2415c });
 
-    // پاها
-    const leftLegPivot = new THREE.Group();
-    leftLegPivot.position.set(-0.125, 0.56, 0);
-    const rightLegPivot = new THREE.Group();
-    rightLegPivot.position.set(0.125, 0.56, 0);
+    // پاهای دو‌مفصلی (ران + مفصل زانو + ساق + کفش) برای راه رفتن طبیعی و نشستن بدون فرو رفتن در نیمکت!
+    const legMat = isFemale ? skinMat : bottomMat;
+    const thighGeo = new THREE.CylinderGeometry(0.082, 0.074, 0.28, 12);
+    const kneeGeo = new THREE.SphereGeometry(0.072, 10, 8);
+    const calfGeo = new THREE.CylinderGeometry(0.072, 0.064, 0.26, 12);
+    const shoeGeo = new THREE.SphereGeometry(0.090, 10, 8);
 
-    const legGeo = new THREE.CylinderGeometry(0.082, 0.072, 0.50, 12);
-    const shoeGeo = new THREE.SphereGeometry(0.092, 10, 8);
+    function buildArticulatedLeg(xOff) {
+        const hipPivot = new THREE.Group();
+        hipPivot.position.set(xOff, 0.58, 0);
 
-    [leftLegPivot, rightLegPivot].forEach(pivot => {
-        const leg = new THREE.Mesh(legGeo, isFemale ? skinMat : bottomMat);
-        leg.position.y = -0.25;
+        const thigh = new THREE.Mesh(thighGeo, legMat);
+        thigh.position.y = -0.14;
+        hipPivot.add(thigh);
+
+        const kneePivot = new THREE.Group();
+        kneePivot.position.set(0, -0.28, 0);
+
+        const kneeCap = new THREE.Mesh(kneeGeo, legMat);
+        const calf = new THREE.Mesh(calfGeo, legMat);
+        calf.position.y = -0.13;
+
         const shoe = new THREE.Mesh(shoeGeo, shoeMat);
         shoe.scale.set(1, 0.65, 1.35);
-        shoe.position.set(0, -0.50, 0.03);
-        pivot.add(leg, shoe);
-    });
-    bodyRoot.add(leftLegPivot, rightLegPivot);
+        shoe.position.set(0, -0.26, 0.032);
+
+        kneePivot.add(kneeCap, calf, shoe);
+        hipPivot.add(kneePivot);
+        bodyRoot.add(hipPivot);
+        return { hipPivot, kneePivot };
+    }
+
+    const leftLegBuilt = buildArticulatedLeg(-0.125);
+    const rightLegBuilt = buildArticulatedLeg(0.125);
+    const leftLegPivot = leftLegBuilt.hipPivot;
+    const rightLegPivot = rightLegBuilt.hipPivot;
+    const leftKneePivot = leftLegBuilt.kneePivot;
+    const rightKneePivot = rightLegBuilt.kneePivot;
 
     // بالاتنه و گردن
     const torso = new THREE.Mesh(
@@ -821,14 +934,123 @@ function createAvatarMesh(roleName, outfit) {
 
     bodyRoot.add(headPivot);
 
-    // اضافه کردن دو بال فرشته سفید کیوت به آواتار پارمیس
+    // اضافه کردن بال‌های فرشته و چاقوی پرکنتراست به پارمیس + گل رز سه‌بعدی و ستاره‌های سرگیجه به مهدی
     let leftWingPivot = null;
     let rightWingPivot = null;
+    let knifeProp = null;
+    let dizzyStarsGroup = null;
+    let roseProp = null;
+
     if (isFemale) {
         const wings = buildCuteAngelWings();
         bodyRoot.add(wings.wingsContainer);
         leftWingPivot = wings.leftWingPivot;
         rightWingPivot = wings.rightWingPivot;
+
+        // چاقوی آشپزخانه سه‌بعدی بزرگ‌تر با تیغه فولادی تیره‌تر و لبه نقره‌ای براق (کاملاً واضح از هر زاویه!)
+        knifeProp = new THREE.Group();
+        knifeProp.position.set(0, -0.24, 0.04);
+        knifeProp.rotation.set(Math.PI * 0.46, 0, 0);
+        knifeProp.scale.setScalar(1.38);
+
+        const handleMat = new THREE.MeshLambertMaterial({ color: 0x1c140f });
+        const guardMat = new THREE.MeshLambertMaterial({ color: 0xeab308 });
+        const bladeMat = new THREE.MeshLambertMaterial({ color: 0x334155, emissive: 0x1e293b, emissiveIntensity: 0.25 });
+        const spineMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+        const edgeMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.145, 0.052), handleMat);
+        handle.position.set(0, -0.045, 0);
+        const rivet1 = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), guardMat);
+        rivet1.position.set(0.024, -0.02, 0);
+        const rivet2 = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), guardMat);
+        rivet2.position.set(-0.024, -0.02, 0);
+        const guard = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.026, 0.082), guardMat);
+        guard.position.set(0, 0.034, 0);
+
+        const bladeShape = new THREE.Shape();
+        bladeShape.moveTo(-0.034, 0);
+        bladeShape.lineTo(0.042, 0);
+        bladeShape.lineTo(0.038, 0.25);
+        bladeShape.quadraticCurveTo(0.018, 0.34, -0.032, 0.35);
+        bladeShape.lineTo(-0.034, 0);
+        const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, { depth: 0.015, bevelEnabled: false });
+        bladeGeo.translate(0, 0, -0.0075);
+        const blade = new THREE.Mesh(bladeGeo, bladeMat);
+        blade.rotation.y = Math.PI / 2;
+        blade.position.set(0, 0.046, 0);
+
+        const bladeSpine = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.30, 0.012), spineMat);
+        bladeSpine.position.set(0, 0.20, -0.034);
+        const bladeEdge = new THREE.Mesh(new THREE.BoxGeometry(0.017, 0.27, 0.011), edgeMat);
+        bladeEdge.position.set(0, 0.185, 0.037);
+
+        knifeProp.add(handle, rivet1, rivet2, guard, blade, bladeSpine, bladeEdge);
+        knifeProp.visible = false;
+        rightArm.elbowPivot.add(knifeProp);
+    } else {
+        // حلقه ستاره‌های طلایی چرخان بالای سر مهدی (هنگام سیلی و کتک شوخی!)
+        dizzyStarsGroup = new THREE.Group();
+        dizzyStarsGroup.position.set(0, 0.43, 0);
+        for (let si = 0; si < 4; si++) {
+            const ang = (si / 4) * Math.PI * 2;
+            const starMesh = create3DStarMesh(si % 2 === 0 ? 0xfacc15 : 0xfde68a, 0.068);
+            starMesh.position.set(Math.cos(ang) * 0.25, Math.sin(ang * 2) * 0.03, Math.sin(ang) * 0.25);
+            dizzyStarsGroup.add(starMesh);
+        }
+        dizzyStarsGroup.visible = false;
+        headPivot.add(dizzyStarsGroup);
+
+        // ساخت شاخه گل رز قرمز سه‌بعدی در دست راست مهدی (مخفی تا لحظه تقدیم گل!)
+        roseProp = new THREE.Group();
+        roseProp.position.set(0, -0.24, 0.04);
+        roseProp.rotation.set(Math.PI * 0.36, 0, 0);
+        roseProp.scale.setScalar(1.24);
+
+        const stemMat = new THREE.MeshLambertMaterial({ color: 0x15803d });
+        const leafMat = new THREE.MeshLambertMaterial({ color: 0x22c55e });
+        const petalOuterMat = new THREE.MeshLambertMaterial({ color: 0xe11d48, emissive: 0x881337, emissiveIntensity: 0.25 });
+        const petalInnerMat = new THREE.MeshLambertMaterial({ color: 0xf43f5e, emissive: 0x9f1239, emissiveIntensity: 0.22 });
+        const petalCoreMat = new THREE.MeshLambertMaterial({ color: 0x9f1239 });
+
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.015, 0.36, 8), stemMat);
+        stem.position.set(0, 0.14, 0);
+        const leafL = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 6), leafMat);
+        leafL.scale.set(1.3, 0.28, 0.65);
+        leafL.position.set(-0.048, 0.14, 0.01);
+        leafL.rotation.z = 0.55;
+        const leafR = new THREE.Mesh(new THREE.SphereGeometry(0.040, 8, 6), leafMat);
+        leafR.scale.set(1.3, 0.28, 0.65);
+        leafR.position.set(0.046, 0.21, -0.01);
+        leafR.rotation.z = -0.52;
+
+        const bloomGroup = new THREE.Group();
+        bloomGroup.position.set(0, 0.34, 0);
+        const core = new THREE.Mesh(new THREE.SphereGeometry(0.044, 10, 8), petalCoreMat);
+        bloomGroup.add(core);
+        for (let pi = 0; pi < 5; pi++) {
+            const ang = (pi / 5) * Math.PI * 2;
+            const p = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), petalOuterMat);
+            p.scale.set(1.0, 1.15, 0.58);
+            p.position.set(Math.cos(ang) * 0.044, 0.008, Math.sin(ang) * 0.044);
+            p.rotation.y = -ang;
+            bloomGroup.add(p);
+        }
+        for (let pi = 0; pi < 4; pi++) {
+            const ang = (pi / 4) * Math.PI * 2 + 0.4;
+            const p = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), petalInnerMat);
+            p.scale.set(0.95, 1.1, 0.55);
+            p.position.set(Math.cos(ang) * 0.025, 0.024, Math.sin(ang) * 0.025);
+            p.rotation.y = -ang;
+            bloomGroup.add(p);
+        }
+        const calyx = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.05, 8), stemMat);
+        calyx.rotation.x = Math.PI;
+        calyx.position.set(0, 0.295, 0);
+
+        roseProp.add(stem, leafL, leafR, calyx, bloomGroup);
+        roseProp.visible = false;
+        rightArm.elbowPivot.add(roseProp);
     }
 
     const avatarObj = {
@@ -849,11 +1071,17 @@ function createAvatarMesh(roleName, outfit) {
         rightElbowPivot: rightArm.elbowPivot,
         leftLegPivot,
         rightLegPivot,
+        leftKneePivot,
+        rightKneePivot,
+        knifeProp,
+        dizzyStarsGroup,
+        roseProp,
         accGroup,
         scarfGroup,
         mats: { skinMat, hairMat, topMat, bottomMat },
         isFemale,
         roleName,
+        heightScale,
         outfit: cfg
     };
 
@@ -919,121 +1147,40 @@ function applyOutfitToAvatar(avatarObj, outfit) {
 
 // ==================== ساخت معماری موزه سفید با عمق واقعی و کنتراست تمیز گالری ====================
 
-function createPlanarMirrorMaterial() {
-    mirrorRenderTarget = new THREE.WebGLRenderTarget(512, 512, {
-        minFilter: THREE.LinearFilter,
-        magFilter: THREE.LinearFilter,
-        format: THREE.RGBAFormat
-    });
-    mirrorCamera = new THREE.PerspectiveCamera(52, 1, 0.1, 140);
-    mirrorTextureMatrix = new THREE.Matrix4();
-    mirrorBiasMatrix = new THREE.Matrix4().set(
-        0.5, 0.0, 0.0, 0.5,
-        0.0, 0.5, 0.0, 0.5,
-        0.0, 0.0, 0.5, 0.5,
-        0.0, 0.0, 0.0, 1.0
-    );
-
-    mirrorShaderUniforms = {
-        tDiffuse: { value: mirrorRenderTarget.texture },
-        uTextureMatrix: { value: mirrorTextureMatrix }
-    };
-
-    return new THREE.ShaderMaterial({
-        uniforms: mirrorShaderUniforms,
-        vertexShader: `
-            uniform mat4 uTextureMatrix;
-            varying vec4 vUvProj;
-            varying vec2 vLocalUv;
-            void main() {
-                vLocalUv = uv;
-                vec4 worldPos = modelMatrix * vec4(position, 1.0);
-                vUvProj = uTextureMatrix * worldPos;
-                gl_Position = projectionMatrix * viewMatrix * worldPos;
-            }
-        `,
-        fragmentShader: `
-            uniform sampler2D tDiffuse;
-            varying vec4 vUvProj;
-            varying vec2 vLocalUv;
-            void main() {
-                vec2 projUv = vUvProj.xy / max(vUvProj.w, 0.0001);
-                vec3 refl = texture2D(tDiffuse, clamp(projUv, 0.002, 0.998)).rgb;
-                // درخشش شیشه آینه بسیار لطیف و طبیعی
-                float sheen = smoothstep(0.0, 1.0, vLocalUv.y * 0.45 + vLocalUv.x * 0.25) * 0.07;
-                vec3 glassTint = mix(refl, vec3(0.95, 0.97, 1.0), 0.06 + sheen);
-                gl_FragColor = vec4(glassTint, 1.0);
-            }
-        `
-    });
-}
-
-function renderWallMirrorPass() {
-    if (!mirrorRenderTarget || !mirrorCamera || !wallMirrorGroup || !renderer || !camera) return;
-    // بهینه‌سازی موبایل: وقتی روی تراس یا خیلی دور از آینه هستیم رندر آینه متوقف می‌شود
-    if (myState.z < -2.0 || camera.position.z >= WALL_MIRROR_Z - 0.05) return;
-
-    // بازتاب دقیق موقعیت دوربین اصلی نسبت به صفحه آینه z = WALL_MIRROR_Z
-    mirrorCamera.fov = camera.fov;
-    mirrorCamera.aspect = camera.aspect;
-    mirrorCamera.near = camera.near;
-    mirrorCamera.far = camera.far;
-    mirrorCamera.updateProjectionMatrix();
-
-    const eye = camera.position;
-    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
-    const lookPt = eye.clone().add(forward.multiplyScalar(5.0));
-
-    mirrorCamera.position.set(eye.x, eye.y, 2 * WALL_MIRROR_Z - eye.z);
-    mirrorCamera.up.set(0, 1, 0);
-    mirrorCamera.lookAt(lookPt.x, lookPt.y, 2 * WALL_MIRROR_Z - lookPt.z);
-    mirrorCamera.updateMatrixWorld();
-
-    mirrorTextureMatrix.copy(mirrorBiasMatrix);
-    mirrorTextureMatrix.multiply(mirrorCamera.projectionMatrix);
-    mirrorTextureMatrix.multiply(mirrorCamera.matrixWorldInverse);
-
-    // مخفی کردن موقت دیوار پشت و خود آینه تا دوربین مجازی دید کاملاً باز به داخل موزه و آواتارها داشته باشد
-    for (const obj of mirrorHideOnRender) obj.visible = false;
-    wallMirrorGroup.visible = false;
-
-    const prevTarget = renderer.getRenderTarget();
-    renderer.setRenderTarget(mirrorRenderTarget);
-    renderer.clear();
-    renderer.render(scene, mirrorCamera);
-    renderer.setRenderTarget(prevTarget);
-
-    for (const obj of mirrorHideOnRender) obj.visible = true;
-    wallMirrorGroup.visible = true;
-}
-
-
-function updateMirrorPlaqueTexture(text) {
-    if (!mirrorPlaqueMesh) return;
+function updateDoorPlaqueTexture(text) {
+    if (!doorPlaqueMesh) return;
     const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 60;
+    c.width = 512;
+    c.height = 112;
     const g = c.getContext('2d');
-    g.fillStyle = '#faf6ee';
-    g.fillRect(0, 0, 256, 60);
-    g.strokeStyle = '#c8a661';
-    g.lineWidth = 4;
-    g.strokeRect(2, 2, 252, 56);
-    g.fillStyle = '#1e293b';
-    g.font = 'bold 20px Vazirmatn, sans-serif';
+    const grad = g.createLinearGradient(0, 0, 512, 112);
+    grad.addColorStop(0, '#0f172a');
+    grad.addColorStop(0.5, '#1e293b');
+    grad.addColorStop(1, '#0f172a');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 512, 112);
+    g.strokeStyle = '#e2be6c';
+    g.lineWidth = 6;
+    g.strokeRect(4, 4, 504, 104);
+    g.strokeStyle = 'rgba(226, 190, 108, 0.35)';
+    g.lineWidth = 2;
+    g.strokeRect(12, 12, 488, 88);
+    g.fillStyle = '#fef3c7';
+    g.font = 'bold 34px Vazirmatn, sans-serif';
+    g.direction = 'rtl';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    const lbl = (text || 'آینه اتاق پرو').slice(0, 20);
-    g.fillText(lbl, 128, 31);
+    const lbl = (text || 'به زودی باز میشه...').slice(0, 26);
+    g.fillText(lbl, 256, 58);
     const tex = new THREE.CanvasTexture(c);
-    if (mirrorPlaqueMesh.material.map) mirrorPlaqueMesh.material.map.dispose();
-    mirrorPlaqueMesh.material.map = tex;
-    mirrorPlaqueMesh.material.needsUpdate = true;
+    if (doorPlaqueMesh.material.map) doorPlaqueMesh.material.map.dispose();
+    doorPlaqueMesh.material.map = tex;
+    doorPlaqueMesh.material.needsUpdate = true;
 }
 
 function buildWhiteMuseumAndTerrace() {
     // نورپردازی متعادل گالری سفید (روشن و کاملاً سفید، بدون سوختگی تصویر)
-    hemiLight = new THREE.HemisphereLight(0xffffff, 0xcad3e3, 0.72);
+    hemiLight = new THREE.HemisphereLight(0xfffdf9, 0xbdb5a8, 0.66);
     hemiLight.position.set(0, 14, 0);
     scene.add(hemiLight);
 
@@ -1077,8 +1224,7 @@ function buildWhiteMuseumAndTerrace() {
     const H = 6.8;
     addWall(0.4, H, 26.4, -11.2, H / 2, 0);
     addWall(0.4, H, 26.4, 11.2, H / 2, 0);
-    const backWallMesh = addWall(22.8, H, 0.4, 0, H / 2, 13.2);
-    mirrorHideOnRender.push(backWallMesh);
+    addWall(22.8, H, 0.4, 0, H / 2, 13.2);
     addWall(7.6, H, 0.4, -7.6, H / 2, -13.2);
     addWall(7.6, H, 0.4, 7.6, H / 2, -13.2);
     addWall(8.0, 2.0, 0.4, 0, H - 1.0, -13.2);
@@ -1095,7 +1241,6 @@ function buildWhiteMuseumAndTerrace() {
         const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), baseboardMat);
         b.position.set(x, y, z);
         scene.add(b);
-        if (bIdx === 2) mirrorHideOnRender.push(b);
     });
 
     // نوار باریک خط تماس کف و دیوار
@@ -1200,7 +1345,6 @@ function buildWhiteMuseumAndTerrace() {
 
         scene.add(group);
 
-        if (spec.z > 12.0) mirrorHideOnRender.push(group);
         const fObj = { index: idx, group, artMesh, plaqueMesh, pos: new THREE.Vector3(spec.x, 0, spec.z), data: null };
         updatePlaqueTexture(fObj, `تابلوی ${idx + 1}`);
         wallFrames.push(fObj);
@@ -1260,51 +1404,131 @@ function buildWhiteMuseumAndTerrace() {
     lectern.add(lecStand, lecTop, bookPageL, bookPageR);
     scene.add(lectern);
 
-    // آینه دیواری بزرگ و واقعی با بازتاب زنده روی دیوار پشتی موزه (بین قاب ۱۱ و ۱۲ — رو به داخل سالن)
-    wallMirrorGroup = new THREE.Group();
-    wallMirrorGroup.position.set(0, 0, WALL_MIRROR_Z);
-    wallMirrorGroup.rotation.y = Math.PI; // رو به سمت سالن (-Z)
+    // درِ دولنگه شیشه‌ای-طلایی دنیای جدید (جایگزین آینه روی دیوار پشتی — سبک، شیک و آماده باز شدن در آینده!)
+    worldDoorGroup = new THREE.Group();
+    worldDoorGroup.position.set(0, 0, WALL_DOOR_Z);
+    worldDoorGroup.rotation.y = Math.PI; // رو به داخل سالن (-Z)
 
-    const mMatReal = createPlanarMirrorMaterial();
+    const doorFrameMat = new THREE.MeshLambertMaterial({ color: 0xcba352 });
+    const doorDarkTrimMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+    const doorGlassMat = new THREE.MeshLambertMaterial({
+        color: 0x1e3a5f,
+        emissive: 0x0f2744,
+        emissiveIntensity: 0.45,
+        transparent: true,
+        opacity: 0.88
+    });
+    const doorGlassSheenMat = new THREE.MeshBasicMaterial({
+        color: 0x93c5fd,
+        transparent: true,
+        opacity: 0.16
+    });
 
-    // سایه ظریف پشت قاب روی دیوار سفید
-    const mShadow = new THREE.Mesh(
-        new THREE.PlaneGeometry(3.16, 2.95),
-        new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.10 })
+    // سایه نرم اطراف قاب در
+    const dShadow = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.48, 3.85),
+        new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.14 })
     );
-    mShadow.position.set(0, 1.82, -0.06);
+    dShadow.position.set(0, 1.94, -0.05);
 
-    // قاب طلایی دیواری بزرگ با طاق قوس‌دار بالا
-    const mOuterRect = new THREE.Mesh(new THREE.BoxGeometry(2.96, 2.28, 0.10), goldMat);
-    mOuterRect.position.set(0, 1.48, -0.02);
-    const mOuterArch = new THREE.Mesh(new THREE.CylinderGeometry(1.48, 1.48, 0.10, 32, 1, false, 0, Math.PI), goldMat);
-    mOuterArch.rotation.x = Math.PI / 2;
-    mOuterArch.rotation.z = Math.PI / 2;
-    mOuterArch.position.set(0, 2.62, -0.02);
+    // قاب بیرونی طلایی واقعی (دو ستون کناری + طاق قوسی سه‌بعدی اکسترودشده در صفحه XY — صفر بیرون‌زدگی!)
+    const dOuterBox = new THREE.Group();
+    const dPillarL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.68, 0.16), doorFrameMat);
+    dPillarL.position.set(-1.54, 1.34, 0.01);
+    const dPillarR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.68, 0.16), doorFrameMat);
+    dPillarR.position.set(1.54, 1.34, 0.01);
+    dOuterBox.add(dPillarL, dPillarR);
 
-    // سطح شیشه آینه واقعی (مستطیل پایین + نیم‌دایره بالای طاق)
-    const mGlassRect = new THREE.Mesh(new THREE.PlaneGeometry(2.74, 2.14), mMatReal);
-    mGlassRect.position.set(0, 1.48, 0.036);
-    const mGlassArch = new THREE.Mesh(new THREE.CircleGeometry(1.37, 32, 0, Math.PI), mMatReal);
-    mGlassArch.position.set(0, 2.55, 0.036);
+    const archFrameShape = new THREE.Shape();
+    archFrameShape.absarc(0, 0, 1.63, 0, Math.PI, false);
+    archFrameShape.lineTo(-1.45, 0);
+    archFrameShape.absarc(0, 0, 1.45, Math.PI, 0, true);
+    archFrameShape.closePath();
+    const archFrameGeo = new THREE.ExtrudeGeometry(archFrameShape, { depth: 0.16, bevelEnabled: false, curveSegments: 32 });
+    const dOuterArch = new THREE.Mesh(archFrameGeo, doorFrameMat);
+    dOuterArch.position.set(0, 2.63, -0.07);
 
-    // چراغ گالری طلایی بالای آینه
-    const mLampBar = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.065, 0.22), goldMat);
-    mLampBar.position.set(0, 4.24, 0.18);
-    const mLampGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.05), new THREE.MeshBasicMaterial({ color: 0xfff8e7 }));
-    mLampGlow.rotation.x = Math.PI / 2;
-    mLampGlow.position.set(0, 4.20, 0.20);
+    // دو لنگه شیشه سرمه‌ای-آبی کاملاً تخت درون قاب طلایی
+    const dGlassRect = new THREE.Mesh(new THREE.PlaneGeometry(2.94, 2.60), doorGlassMat);
+    dGlassRect.position.set(0, 1.34, 0.06);
+    const dGlassArch = new THREE.Mesh(new THREE.CircleGeometry(1.47, 32, 0, Math.PI), doorGlassMat);
+    dGlassArch.position.set(0, 2.63, 0.06);
 
-    // پلاک طلایی قابل ویرایش زیر آینه دیواری
-    mirrorPlaqueMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.32, 0.28),
+    // انعکاس اریب لطیف روی شیشه در
+    const dSheen = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 2.45), doorGlassSheenMat);
+    dSheen.position.set(-0.62, 1.48, 0.082);
+    dSheen.rotation.z = -0.22;
+    const dSheen2 = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 2.45), doorGlassSheenMat);
+    dSheen2.position.set(0.52, 1.48, 0.082);
+    dSheen2.rotation.z = -0.22;
+
+    // خط جداکننده وسط دو لنگه + کلاف‌های ظریف افقی/عمودی طلایی
+    const dCenterPost = new THREE.Mesh(new THREE.BoxGeometry(0.11, 2.66, 0.08), doorFrameMat);
+    dCenterPost.position.set(0, 1.35, 0.08);
+    const dTransomBar = new THREE.Mesh(new THREE.BoxGeometry(3.02, 0.11, 0.09), doorFrameMat);
+    dTransomBar.position.set(0, 2.64, 0.08);
+    const dKickPlate = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.34, 0.06), doorDarkTrimMat);
+    dKickPlate.position.set(0, 0.18, 0.08);
+
+    // شبکه‌بندی طلایی ظریف داخل هر لنگه
+    [-0.74, 0.74].forEach(lx => {
+        const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.036, 2.24, 0.04), doorFrameMat);
+        vBar.position.set(lx, 1.48, 0.085);
+        worldDoorGroup.add(vBar);
+    });
+    [0.95, 1.80].forEach(ly => {
+        const hBar = new THREE.Mesh(new THREE.BoxGeometry(2.94, 0.036, 0.04), doorFrameMat);
+        hBar.position.set(0, ly, 0.085);
+        worldDoorGroup.add(hBar);
+    });
+
+    // دستگیره‌های طلایی شیک دو لنگه در
+    [-0.17, 0.17].forEach(hx => {
+        const handleBar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.56, 10), doorFrameMat);
+        handleBar.position.set(hx, 1.32, 0.16);
+        const hTop = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.10), doorFrameMat);
+        hTop.position.set(hx, 1.54, 0.11);
+        const hBot = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.10), doorFrameMat);
+        hBot.position.set(hx, 1.10, 0.11);
+        worldDoorGroup.add(handleBar, hTop, hBot);
+    });
+
+    // چراغ گالری طلایی بالای طاق در
+    const dLampBar = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.07, 0.24), doorFrameMat);
+    dLampBar.position.set(0, 4.52, 0.18);
+    const dLampGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.32, 0.055), new THREE.MeshBasicMaterial({ color: 0xfff8e7 }));
+    dLampGlow.rotation.x = Math.PI / 2;
+    dLampGlow.position.set(0, 4.48, 0.20);
+
+    // پلاک بزرگ و خوانای «به زودی باز میشه...» جلوی میله وسط در (بدون رد شدن میله از وسط متن!)
+    const doorPlaqueBack = new THREE.Mesh(
+        new THREE.BoxGeometry(1.98, 0.48, 0.03),
+        doorFrameMat
+    );
+    doorPlaqueBack.position.set(0, 2.15, 0.132);
+    worldDoorGroup.add(doorPlaqueBack);
+
+    doorPlaqueMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.92, 0.42),
         new THREE.MeshBasicMaterial({ color: 0xffffff })
     );
-    mirrorPlaqueMesh.position.set(0, 0.20, 0.04);
+    doorPlaqueMesh.position.set(0, 2.15, 0.150);
 
-    wallMirrorGroup.add(mShadow, mOuterRect, mOuterArch, mGlassRect, mGlassArch, mLampBar, mLampGlow, mirrorPlaqueMesh);
-    scene.add(wallMirrorGroup);
-    updateMirrorPlaqueTexture(vwConfig.texts?.mirrorTitle || DEFAULT_VW_TEXTS.mirrorTitle);
+    // سطح نامرئی برای کلیک مستقیم روی در
+    doorHitMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.2, 3.8),
+        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    doorHitMesh.position.set(0, 1.9, 0.18);
+    doorHitMesh.userData.isWorldDoor = true;
+
+    worldDoorGroup.add(
+        dShadow, dOuterBox, dOuterArch, dGlassRect, dGlassArch,
+        dSheen, dSheen2, dCenterPost, dTransomBar, dKickPlate,
+        dLampBar, dLampGlow, doorPlaqueMesh, doorHitMesh
+    );
+    scene.add(worldDoorGroup);
+    updateDoorPlaqueTexture(vwConfig.texts?.doorTitle || DEFAULT_VW_TEXTS.doorTitle);
 
     // گلدان‌های مینیمال در ۴ گوشه سالن
     const potMat = new THREE.MeshLambertMaterial({ color: 0xe2e8f0 });
@@ -1693,10 +1917,20 @@ function setupControls() {
 }
 
 function handleCanvasTap(clientX, clientY) {
+    toggleTeasePopover(false);
+    toggleRomancePopover(false);
     if (!raycaster || !camera) return;
     pointerVec.x = (clientX / window.innerWidth) * 2 - 1;
     pointerVec.y = -(clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(pointerVec, camera);
+
+    if (doorHitMesh) {
+        const doorHits = raycaster.intersectObject(doorHitMesh, false);
+        if (doorHits.length > 0) {
+            window.interactWithWorldDoor();
+            return;
+        }
+    }
 
     const targets = wallFrames.map(f => f.artMesh);
     const hits = raycaster.intersectObjects(targets, false);
@@ -1754,7 +1988,7 @@ function clampWorldPosition(x, z, { checkPartner = true, ignoreBench = false } =
     }
 
     // ۴. برخورد جامد شخصیت با شخصیت (هیچ‌وقت از هم رد نشوند!)
-    if (checkPartner && !coupleAnim && !lanternCeremony) {
+    if (checkPartner && !coupleAnim && !lanternCeremony && !teaseAnim && !romanceAnim) {
         const minD = myState.holdingHands ? 0.68 : MIN_AVATAR_DIST;
         const dx = x - partnerState.x;
         const dz = z - partnerState.z;
@@ -1817,8 +2051,9 @@ function updateChoreographedInteraction(now) {
     // محاسبه دقیق هندسی:
     // در بغل: فاصله سینه 0.23 + انحراف جانبی 0.11 تا سرها گونه به گونه کنار هم قرار بگیرن (صفر همپوشانی سر!)
     // در بوس نزدیک: فاصله 0.355 تا با خم شدن نرم بدن، لب‌ها دقیقاً به هم برسن بدون تداخل سر!
-    const closeHalf = isHug ? 0.23 : 0.355;
-    const sideShift = isHug ? 0.11 : 0.0;
+    // فاصله‌های محاسبه‌شده برای قد واقعی ۱۸۶ و ۱۶۰ سانتی‌متر (صفر تداخل سر و دست!)
+    const closeHalf = isHug ? 0.27 : 0.42;
+    const sideShift = isHug ? 0.08 : 0.0;
     const releaseHalf = 0.48;
 
     const initCloseX = coupleAnim.midX - dirX * closeHalf - perpX * sideShift;
@@ -1931,8 +2166,698 @@ function updateChoreographedInteraction(now) {
     }
 }
 
+// ==================== سیستم شوخی و کتک‌کاری اختصاصی پارمیس (۵ حرکت دو‌نفره سینک‌شده) ====================
+window.toggleTeasePopover = function(forceState = null) {
+    if (currentUser !== 'پارمیس') return;
+    const pop = document.getElementById('teasePopover');
+    const btn = document.getElementById('btnTease');
+    if (!pop) return;
+    const next = (forceState !== null) ? Boolean(forceState) : !pop.classList.contains('active');
+    pop.classList.toggle('active', next);
+    pop.setAttribute('aria-hidden', next ? 'false' : 'true');
+    if (btn) btn.classList.toggle('open-state', next);
+};
+
+function getTeaseReactText(moveType) {
+    const t = vwConfig.texts || DEFAULT_VW_TEXTS;
+    if (moveType === 'bite') return t.teaseBiteReact || DEFAULT_VW_TEXTS.teaseBiteReact;
+    if (moveType === 'slap') return t.teaseSlapReact || DEFAULT_VW_TEXTS.teaseSlapReact;
+    if (moveType === 'beat') return t.teaseBeatReact || DEFAULT_VW_TEXTS.teaseBeatReact;
+    if (moveType === 'pinch') return t.teasePinchReact || DEFAULT_VW_TEXTS.teasePinchReact;
+    if (moveType === 'knife') return t.teaseKnifeReact || DEFAULT_VW_TEXTS.teaseKnifeReact;
+    return 'آیییی دردم اومد!';
+}
+
+function startTeaseAnim(moveType, midX, midZ, angle) {
+    if (coupleAnim) {
+        if (coupleAnim.bloomMesh) scene.remove(coupleAnim.bloomMesh);
+        coupleAnim = null;
+    }
+    if (lanternCeremony) {
+        if (lanternCeremony.lanternBuilt && !lanternCeremony.detached) {
+            scene.remove(lanternCeremony.lanternBuilt.group);
+        }
+        hideLanternWishBanner();
+        lanternCeremony = null;
+    }
+
+    myState.sitting = false;
+    myState.holdingHands = false;
+    myState.isLeader = false;
+    partnerState.sitting = false;
+    partnerState.holdingHands = false;
+    partnerState.isLeader = false;
+    updateHoldHandsBtnUI();
+
+    teaseAnim = {
+        moveType,
+        startTime: performance.now(),
+        midX,
+        midZ,
+        angle, // زاویه از پارمیس به سمت مهدی
+        myStartX: myState.x,
+        myStartZ: myState.z,
+        pStartX: partnerState.x,
+        pStartZ: partnerState.z,
+        impactTriggered: false,
+        lastBeatFxMs: 0,
+        speechShown: false
+    };
+}
+
+function updateTeaseAnim(now) {
+    if (!teaseAnim) return;
+    const ta = teaseAnim;
+    const mt = ta.moveType;
+    const tMs = now - ta.startTime;
+
+    const iAmParmis = (currentUser === 'پارمیس');
+    const dirX = Math.sin(ta.angle);
+    const dirZ = Math.cos(ta.angle);
+    const perpX = Math.cos(ta.angle);
+    const perpZ = -Math.sin(ta.angle);
+
+    const parmisRot = ta.angle;
+    const mahdiRot = ta.angle + Math.PI;
+
+    const cfgMap = {
+        bite:  { approach: 550, actionEnd: 1450, reactEnd: 3250, total: 3750, halfD: 0.30, sideShift: 0.16, recoil: 0.44 },
+        slap:  { approach: 520, actionEnd: 1220, reactEnd: 3450, total: 3950, halfD: 0.35, sideShift: 0.0,  recoil: 0.54 },
+        beat:  { approach: 500, actionEnd: 2950, reactEnd: 3550, total: 4050, halfD: 0.32, sideShift: 0.0,  recoil: 0.38 },
+        pinch: { approach: 500, actionEnd: 1320, reactEnd: 3150, total: 3600, halfD: 0.29, sideShift: 0.11, recoil: 0.40 },
+        knife: { approach: 550, actionEnd: 4250, reactEnd: 4450, total: 4850, halfD: 0.49, sideShift: 0.0,  recoil: 0.58 }
+    };
+    const cfg = cfgMap[mt] || cfgMap.slap;
+
+    const pBaseX = ta.midX - dirX * cfg.halfD - perpX * cfg.sideShift;
+    const pBaseZ = ta.midZ - dirZ * cfg.halfD - perpZ * cfg.sideShift;
+    const mBaseX = ta.midX + dirX * cfg.halfD + perpX * cfg.sideShift;
+    const mBaseZ = ta.midZ + dirZ * cfg.halfD + perpZ * cfg.sideShift;
+
+    let parmisX = pBaseX, parmisZ = pBaseZ, parmisMoving = false, parmisEmote = null, parmisProg = 0;
+    let mahdiX = mBaseX, mahdiZ = mBaseZ, mahdiMoving = false, mahdiEmote = null, mahdiProg = 0;
+
+    if (tMs < cfg.approach) {
+        const k = smoothstep(tMs / cfg.approach);
+        const pStartX = iAmParmis ? ta.myStartX : ta.pStartX;
+        const pStartZ = iAmParmis ? ta.myStartZ : ta.pStartZ;
+        const mStartX = iAmParmis ? ta.pStartX : ta.myStartX;
+        const mStartZ = iAmParmis ? ta.pStartZ : ta.myStartZ;
+
+        parmisX = pStartX + (pBaseX - pStartX) * k;
+        parmisZ = pStartZ + (pBaseZ - pStartZ) * k;
+        mahdiX = mStartX + (mBaseX - mStartX) * k;
+        mahdiZ = mStartZ + (mBaseZ - mStartZ) * k;
+        parmisMoving = true;
+        mahdiMoving = true;
+    } else if (tMs < cfg.total) {
+        const elapsedAct = tMs - cfg.approach;
+        const actDur = cfg.actionEnd - cfg.approach;
+        const actK = Math.max(0, Math.min(1, elapsedAct / Math.max(1, actDur)));
+
+        if (mt === 'bite') {
+            if (tMs < cfg.actionEnd) {
+                parmisEmote = 'tease_bite_att';
+                parmisProg = actK;
+            }
+            if (tMs >= cfg.approach + 300) {
+                if (!ta.impactTriggered) {
+                    ta.impactTriggered = true;
+                    spawn3DCelebrationFX(new THREE.Vector3(mBaseX, 1.18, mBaseZ), 'hit', 8);
+                    triggerCameraShake(0.11, 200);
+                    if (navigator.vibrate) navigator.vibrate([35, 25, 35]);
+                    showAvatarSpeechBubble(!iAmParmis, getTeaseReactText('bite'));
+                }
+                const rk = smoothstep((tMs - (cfg.approach + 300)) / 420);
+                mahdiX = mBaseX + dirX * cfg.recoil * rk;
+                mahdiZ = mBaseZ + dirZ * cfg.recoil * rk;
+                mahdiEmote = 'tease_bite_rec';
+                mahdiProg = Math.min(1, (tMs - (cfg.approach + 300)) / (cfg.reactEnd - (cfg.approach + 300)));
+            }
+        } else if (mt === 'slap') {
+            if (tMs < cfg.actionEnd) {
+                parmisEmote = 'tease_slap_att';
+                parmisProg = actK;
+            }
+            if (tMs >= cfg.approach + 440) {
+                if (!ta.impactTriggered) {
+                    ta.impactTriggered = true;
+                    spawn3DCelebrationFX(new THREE.Vector3(mBaseX, 1.56, mBaseZ), 'hit', 12);
+                    triggerCameraShake(0.16, 260);
+                    if (navigator.vibrate) navigator.vibrate([50, 30, 40]);
+                    showAvatarSpeechBubble(!iAmParmis, getTeaseReactText('slap'));
+                }
+                const rk = smoothstep((tMs - (cfg.approach + 440)) / 460);
+                mahdiX = mBaseX + dirX * cfg.recoil * rk;
+                mahdiZ = mBaseZ + dirZ * cfg.recoil * rk;
+                mahdiEmote = 'tease_slap_rec';
+                mahdiProg = Math.min(1, (tMs - (cfg.approach + 440)) / (cfg.reactEnd - (cfg.approach + 440)));
+            }
+        } else if (mt === 'beat') {
+            if (tMs < cfg.actionEnd) {
+                parmisEmote = 'tease_beat_att';
+                parmisProg = actK;
+                if (now - ta.lastBeatFxMs > 340) {
+                    ta.lastBeatFxMs = now;
+                    const fxPos = new THREE.Vector3(
+                        mBaseX + (Math.random() - 0.5) * 0.24,
+                        1.05 + Math.random() * 0.32,
+                        mBaseZ + (Math.random() - 0.5) * 0.24
+                    );
+                    spawn3DCelebrationFX(fxPos, 'hit', 5);
+                    triggerCameraShake(0.085, 130);
+                    if (navigator.vibrate) navigator.vibrate(22);
+                }
+            }
+            if (tMs >= cfg.approach + 160) {
+                if (!ta.speechShown) {
+                    ta.speechShown = true;
+                    showAvatarSpeechBubble(!iAmParmis, getTeaseReactText('beat'));
+                }
+                const rk = smoothstep((tMs - (cfg.approach + 160)) / 1800);
+                mahdiX = mBaseX + dirX * cfg.recoil * rk;
+                mahdiZ = mBaseZ + dirZ * cfg.recoil * rk;
+                mahdiEmote = 'tease_beat_rec';
+                mahdiProg = Math.min(1, (tMs - (cfg.approach + 160)) / (cfg.reactEnd - (cfg.approach + 160)));
+            }
+        } else if (mt === 'pinch') {
+            if (tMs < cfg.actionEnd) {
+                parmisEmote = 'tease_pinch_att';
+                parmisProg = actK;
+            }
+            if (tMs >= cfg.approach + 320) {
+                if (!ta.impactTriggered) {
+                    ta.impactTriggered = true;
+                    spawn3DCelebrationFX(new THREE.Vector3(mBaseX, 1.05, mBaseZ), 'hit', 9);
+                    triggerCameraShake(0.12, 190);
+                    if (navigator.vibrate) navigator.vibrate([35, 20, 40]);
+                    showAvatarSpeechBubble(!iAmParmis, getTeaseReactText('pinch'));
+                }
+                const rk = smoothstep((tMs - (cfg.approach + 320)) / 520);
+                mahdiX = mBaseX + dirX * cfg.recoil * rk;
+                mahdiZ = mBaseZ + dirZ * cfg.recoil * rk;
+                mahdiEmote = 'tease_pinch_rec';
+                mahdiProg = Math.min(1, (tMs - (cfg.approach + 320)) / (cfg.reactEnd - (cfg.approach + 320)));
+            }
+        } else if (mt === 'knife') {
+            if (tMs < cfg.actionEnd) {
+                parmisEmote = 'tease_knife_att';
+                parmisProg = actK;
+            }
+            if (tMs >= cfg.approach + 180) {
+                if (!ta.speechShown) {
+                    ta.speechShown = true;
+                    if (navigator.vibrate) navigator.vibrate([25, 45, 25]);
+                    showAvatarSpeechBubble(!iAmParmis, getTeaseReactText('knife'));
+                }
+                const rk = smoothstep((tMs - (cfg.approach + 180)) / 1200);
+                mahdiX = mBaseX + dirX * cfg.recoil * rk;
+                mahdiZ = mBaseZ + dirZ * cfg.recoil * rk;
+                mahdiEmote = 'tease_knife_rec';
+                mahdiProg = Math.min(1, (tMs - (cfg.approach + 180)) / (cfg.reactEnd - (cfg.approach + 180)));
+            }
+        }
+    } else {
+        myState.emote = null;
+        myState.moving = false;
+        myState.teaseProg = 0;
+        partnerState.emote = null;
+        partnerState.moving = false;
+        partnerState.teaseProg = 0;
+        teaseAnim = null;
+        broadcastMyAvatarState(true);
+        return;
+    }
+
+    const clampedP = clampWorldPosition(parmisX, parmisZ, { checkPartner: false });
+    const clampedM = clampWorldPosition(mahdiX, mahdiZ, { checkPartner: false });
+
+    if (iAmParmis) {
+        myState.x = clampedP.x;
+        myState.z = clampedP.z;
+        myState.rotY = lerpAngle(myState.rotY, parmisRot, 0.28);
+        myState.moving = parmisMoving;
+        myState.emote = parmisEmote;
+        myState.emoteUntil = parmisEmote ? (Date.now() + 260) : 0;
+        myState.teaseProg = parmisProg;
+
+        partnerState.x = partnerState.targetX = clampedM.x;
+        partnerState.z = partnerState.targetZ = clampedM.z;
+        partnerState.rotY = partnerState.targetRotY = lerpAngle(partnerState.rotY, mahdiRot, 0.28);
+        partnerState.moving = mahdiMoving;
+        partnerState.emote = mahdiEmote;
+        partnerState.emoteUntil = mahdiEmote ? (Date.now() + 260) : 0;
+        partnerState.teaseProg = mahdiProg;
+    } else {
+        myState.x = clampedM.x;
+        myState.z = clampedM.z;
+        myState.rotY = lerpAngle(myState.rotY, mahdiRot, 0.28);
+        myState.moving = mahdiMoving;
+        myState.emote = mahdiEmote;
+        myState.emoteUntil = mahdiEmote ? (Date.now() + 260) : 0;
+        myState.teaseProg = mahdiProg;
+
+        partnerState.x = partnerState.targetX = clampedP.x;
+        partnerState.z = partnerState.targetZ = clampedP.z;
+        partnerState.rotY = partnerState.targetRotY = lerpAngle(partnerState.rotY, parmisRot, 0.28);
+        partnerState.moving = parmisMoving;
+        partnerState.emote = parmisEmote;
+        partnerState.emoteUntil = parmisEmote ? (Date.now() + 260) : 0;
+        partnerState.teaseProg = parmisProg;
+    }
+}
+
+window.triggerParmisTease = function(moveType) {
+    if (currentUser !== 'پارمیس') return;
+    toggleTeasePopover(false);
+    if (coupleAnim || lanternCeremony || teaseAnim || romanceAnim) return;
+
+    const dist = getDistanceToPartner();
+    if (dist > 4.6) {
+        showWorldToast('یه کم نزدیک‌تر به مهدی برو تا بهش برسی!');
+        return;
+    }
+
+    const midX = (myState.x + partnerState.x) / 2;
+    const midZ = (myState.z + partnerState.z) / 2;
+    const angle = Math.atan2(partnerState.x - myState.x, partnerState.z - myState.z);
+
+    startTeaseAnim(moveType, midX, midZ, angle);
+    broadcastEvent('tease_trigger', { moveType, midX, midZ, angle, from: currentUser });
+    broadcastMyAvatarState(true);
+};
+
+// ==================== تعامل با درِ دنیای جدید ====================
+window.interactWithWorldDoor = function() {
+    const t = vwConfig.texts || DEFAULT_VW_TEXTS;
+    const msg = t.doorLockedToast || DEFAULT_VW_TEXTS.doorLockedToast;
+    showWorldToast(msg);
+    spawn3DCelebrationFX(new THREE.Vector3(0, 1.85, WALL_DOOR_Z - 0.35), 'hands', 9);
+    if (navigator.vibrate) navigator.vibrate([18, 25, 18]);
+};
+
+// ==================== سیستم دلبری اختصاصی مهدی (۶ حرکت دو‌نفره سینک‌شده + دورت بگردم پیوسته) ====================
+window.toggleRomancePopover = function(forceState = null) {
+    if (currentUser !== 'مهدی') return;
+    const pop = document.getElementById('romancePopover');
+    const btn = document.getElementById('btnRomance');
+    if (!pop) return;
+    const next = (forceState !== null) ? Boolean(forceState) : !pop.classList.contains('active');
+    pop.classList.toggle('active', next);
+    pop.setAttribute('aria-hidden', next ? 'false' : 'true');
+    if (btn) btn.classList.toggle('open-state', next);
+};
+
+function updateOrbitStopBannerUI() {
+    const banner = document.getElementById('orbitStopBanner');
+    const lbl = document.getElementById('orbitStopBtnLabel');
+    if (!banner) return;
+    const isOrbit = Boolean(romanceAnim && romanceAnim.moveType === 'orbit_around' && !romanceAnim.stopping);
+    banner.classList.toggle('active', isOrbit);
+    banner.setAttribute('aria-hidden', isOrbit ? 'false' : 'true');
+    if (lbl) {
+        const t = vwConfig.texts || DEFAULT_VW_TEXTS;
+        lbl.textContent = (currentUser === 'پارمیس')
+            ? (t.orbitStopBtnText || DEFAULT_VW_TEXTS.orbitStopBtnText)
+            : 'توقف «دورت بگردم»';
+    }
+}
+
+function getRomanceReactText(moveType) {
+    const t = vwConfig.texts || DEFAULT_VW_TEXTS;
+    if (moveType === 'kneel_kiss') return t.romKneelReact || DEFAULT_VW_TEXTS.romKneelReact;
+    if (moveType === 'orbit_around') return t.romOrbitReact || DEFAULT_VW_TEXTS.romOrbitReact;
+    if (moveType === 'give_rose') return t.romRoseReact || DEFAULT_VW_TEXTS.romRoseReact;
+    if (moveType === 'forehead_kiss') return t.romForeheadReact || DEFAULT_VW_TEXTS.romForeheadReact;
+    if (moveType === 'head_pat') return t.romPatReact || DEFAULT_VW_TEXTS.romPatReact;
+    if (moveType === 'spin_hug') return t.romSpinReact || DEFAULT_VW_TEXTS.romSpinReact;
+    return 'وای چقدر قشنگ بود!';
+}
+
+function startRomanceAnim(moveType, midX, midZ, angle, centerX = midX, centerZ = midZ) {
+    if (coupleAnim) {
+        if (coupleAnim.bloomMesh) scene.remove(coupleAnim.bloomMesh);
+        coupleAnim = null;
+    }
+    if (teaseAnim) {
+        teaseAnim = null;
+    }
+    if (lanternCeremony) {
+        if (lanternCeremony.lanternBuilt && !lanternCeremony.detached) {
+            scene.remove(lanternCeremony.lanternBuilt.group);
+        }
+        hideLanternWishBanner();
+        lanternCeremony = null;
+    }
+
+    myState.sitting = false;
+    myState.holdingHands = false;
+    myState.isLeader = false;
+    partnerState.sitting = false;
+    partnerState.holdingHands = false;
+    partnerState.isLeader = false;
+    updateHoldHandsBtnUI();
+
+    romanceAnim = {
+        moveType,
+        startTime: performance.now(),
+        midX,
+        midZ,
+        angle, // زاویه از مهدی به سمت پارمیس
+        centerX,
+        centerZ,
+        myStartX: myState.x,
+        myStartZ: myState.z,
+        pStartX: partnerState.x,
+        pStartZ: partnerState.z,
+        fxTriggered: false,
+        speechShown: false,
+        lastTrailMs: 0,
+        stopping: false,
+        stopTime: 0
+    };
+    updateOrbitStopBannerUI();
+}
+
+window.stopOrbitRomanceAction = function() {
+    if (!romanceAnim || romanceAnim.moveType !== 'orbit_around' || romanceAnim.stopping) return;
+    romanceAnim.stopping = true;
+    romanceAnim.stopTime = performance.now();
+    updateOrbitStopBannerUI();
+    broadcastEvent('romance_stop', { from: currentUser });
+    const iAmMahdi = (currentUser === 'مهدی');
+    showAvatarSpeechBubble(!iAmMahdi, getRomanceReactText('orbit_around'));
+    spawn3DCelebrationFX(new THREE.Vector3(romanceAnim.centerX, 1.55, romanceAnim.centerZ), 'hug', 12);
+    if (navigator.vibrate) navigator.vibrate([22, 30, 22]);
+};
+
+function updateRomanceAnim(now) {
+    if (!romanceAnim) return;
+    const ra = romanceAnim;
+    const mt = ra.moveType;
+    const tMs = now - ra.startTime;
+
+    const iAmMahdi = (currentUser === 'مهدی');
+    const dirX = Math.sin(ra.angle);
+    const dirZ = Math.cos(ra.angle);
+
+    const mahdiBaseRot = ra.angle;
+    const parmisBaseRot = ra.angle + Math.PI;
+
+    let mahdiX = ra.midX, mahdiZ = ra.midZ, mahdiRot = mahdiBaseRot, mahdiMoving = false, mahdiEmote = null, mahdiProg = 0, mahdiLift = 0;
+    let parmisX = ra.midX, parmisZ = ra.midZ, parmisRot = parmisBaseRot, parmisMoving = false, parmisEmote = null, parmisProg = 0, parmisLift = 0;
+
+    if (mt === 'orbit_around') {
+        // حالت ویژه «دورت بگردم» پیوسته تا وقتی پارمیس دکمه توقف رو بزنه!
+        const approachMs = 520;
+        const orbitRadius = 1.20;
+        const cPos = clampWorldPosition(ra.centerX, ra.centerZ, { checkPartner: false });
+        parmisX = cPos.x;
+        parmisZ = cPos.z;
+
+        const mStartX = iAmMahdi ? ra.myStartX : ra.pStartX;
+        const mStartZ = iAmMahdi ? ra.myStartZ : ra.pStartZ;
+        const startAng = Math.atan2(mStartX - parmisX, mStartZ - parmisZ);
+
+        if (ra.stopping) {
+            const stopElapsed = now - ra.stopTime;
+            if (stopElapsed >= 750) {
+                finishRomanceAnim();
+                return;
+            }
+            const curAng = startAng + Math.max(0, (ra.stopTime - ra.startTime - approachMs) / 1000) * 2.15;
+            const mOrb = clampWorldPosition(parmisX + Math.sin(curAng) * orbitRadius, parmisZ + Math.cos(curAng) * orbitRadius, { checkPartner: false });
+            mahdiX = mOrb.x;
+            mahdiZ = mOrb.z;
+            mahdiRot = Math.atan2(parmisX - mahdiX, parmisZ - mahdiZ);
+            parmisRot = Math.atan2(mahdiX - parmisX, mahdiZ - parmisZ);
+            mahdiEmote = 'wave';
+            parmisEmote = 'rom_orbit_rec';
+        } else if (tMs < approachMs) {
+            const k = smoothstep(tMs / approachMs);
+            const entryX = parmisX + Math.sin(startAng) * orbitRadius;
+            const entryZ = parmisZ + Math.cos(startAng) * orbitRadius;
+            const clampedEntry = clampWorldPosition(entryX, entryZ, { checkPartner: false });
+            mahdiX = mStartX + (clampedEntry.x - mStartX) * k;
+            mahdiZ = mStartZ + (clampedEntry.z - mStartZ) * k;
+            mahdiRot = Math.atan2(parmisX - mahdiX, parmisZ - mahdiZ);
+            parmisRot = Math.atan2(mahdiX - parmisX, mahdiZ - parmisZ);
+            mahdiMoving = true;
+        } else {
+            if (!ra.speechShown) {
+                ra.speechShown = true;
+                const t = vwConfig.texts || DEFAULT_VW_TEXTS;
+                showAvatarSpeechBubble(iAmMahdi, t.romOrbitMahdiText || DEFAULT_VW_TEXTS.romOrbitMahdiText);
+            }
+            const orbSec = (tMs - approachMs) / 1000;
+            const curAng = startAng + orbSec * 2.15;
+            const rawMX = parmisX + Math.sin(curAng) * orbitRadius;
+            const rawMZ = parmisZ + Math.cos(curAng) * orbitRadius;
+            const clampedM = clampWorldPosition(rawMX, rawMZ, { checkPartner: false });
+            mahdiX = clampedM.x;
+            mahdiZ = clampedM.z;
+            // زاویه حرکت مماسی + نیم‌نگاه عاشقانه به پارمیس
+            const tangentRot = curAng + Math.PI / 2;
+            mahdiRot = tangentRot;
+            parmisRot = Math.atan2(mahdiX - parmisX, mahdiZ - parmisZ);
+            mahdiMoving = true;
+            mahdiEmote = 'rom_orbit_att';
+            parmisEmote = 'rom_orbit_rec';
+
+            // ردپای نورانی قلب و ستاره سه‌بعدی پشت پای مهدی!
+            if (now - ra.lastTrailMs > 290) {
+                ra.lastTrailMs = now;
+                spawn3DCelebrationFX(new THREE.Vector3(mahdiX, 0.72, mahdiZ), 'kiss', 3);
+            }
+        }
+    } else if (mt === 'spin_hug') {
+        // بغل و بلند کردن واقعی پارمیس تو هوا + چرخش ۳۶۰ درجه و گذاشتن نرم روی زمین!
+        const approachMs = 520;
+        const liftSpinEndMs = 3150;
+        const setDownEndMs = 3850;
+        const totalMs = 4150;
+
+        if (tMs >= totalMs) {
+            finishRomanceAnim();
+            return;
+        }
+
+        const mStartX = iAmMahdi ? ra.myStartX : ra.pStartX;
+        const mStartZ = iAmMahdi ? ra.myStartZ : ra.pStartZ;
+        const pStartX = iAmMahdi ? ra.pStartX : ra.myStartX;
+        const pStartZ = iAmMahdi ? ra.pStartZ : ra.myStartZ;
+
+        const holdGap = 0.48;
+        const mMeetX = ra.midX - dirX * 0.24;
+        const mMeetZ = ra.midZ - dirZ * 0.24;
+        const pMeetX = mMeetX + dirX * holdGap;
+        const pMeetZ = mMeetZ + dirZ * holdGap;
+
+        if (tMs < approachMs) {
+            const k = smoothstep(tMs / approachMs);
+            mahdiX = mStartX + (mMeetX - mStartX) * k;
+            mahdiZ = mStartZ + (mMeetZ - mStartZ) * k;
+            parmisX = pStartX + (pMeetX - pStartX) * k;
+            parmisZ = pStartZ + (pMeetZ - pStartZ) * k;
+            mahdiMoving = true;
+            parmisMoving = true;
+        } else if (tMs < liftSpinEndMs) {
+            const sk = (tMs - approachMs) / (liftSpinEndMs - approachMs);
+            const liftEase = sk < 0.18 ? smoothstep(sk / 0.18) : (sk > 0.85 ? 1 - smoothstep((sk - 0.85) / 0.15) * 0.15 : 1.0);
+            const spinAngle = ra.angle + smoothstep(sk) * Math.PI * 2.0;
+
+            mahdiX = mMeetX;
+            mahdiZ = mMeetZ;
+            mahdiRot = spinAngle;
+            parmisX = mMeetX + Math.sin(spinAngle) * holdGap;
+            parmisZ = mMeetZ + Math.cos(spinAngle) * holdGap;
+            parmisRot = spinAngle + Math.PI;
+            parmisLift = 0.34 * liftEase;
+            mahdiEmote = 'rom_spin_att';
+            parmisEmote = 'rom_spin_rec';
+            mahdiProg = sk;
+            parmisProg = sk;
+
+            if (!ra.speechShown && sk > 0.15) {
+                ra.speechShown = true;
+                showAvatarSpeechBubble(!iAmMahdi, getRomanceReactText('spin_hug'));
+                if (navigator.vibrate) navigator.vibrate([25, 35, 30]);
+            }
+            if (now - ra.lastTrailMs > 260) {
+                ra.lastTrailMs = now;
+                spawn3DCelebrationFX(new THREE.Vector3(parmisX, 1.35 + parmisLift, parmisZ), 'hug', 5);
+            }
+        } else {
+            const dk = smoothstep((tMs - liftSpinEndMs) / (setDownEndMs - liftSpinEndMs));
+            const finalAng = ra.angle + Math.PI * 2.0;
+            const sep = holdGap + 0.44 * dk;
+            mahdiX = mMeetX - Math.sin(finalAng) * 0.15 * dk;
+            mahdiZ = mMeetZ - Math.cos(finalAng) * 0.15 * dk;
+            mahdiRot = finalAng;
+            parmisX = mMeetX + Math.sin(finalAng) * sep;
+            parmisZ = mMeetZ + Math.cos(finalAng) * sep;
+            parmisRot = finalAng + Math.PI;
+            parmisLift = 0.34 * 0.85 * (1 - dk);
+            mahdiEmote = dk < 0.7 ? 'rom_spin_att' : null;
+            parmisEmote = dk < 0.7 ? 'rom_spin_rec' : null;
+        }
+    } else {
+        // ۴ حرکت کلاسیک دلبری با فاصله‌های هندسی دقیق (صفر تداخل سر و بدن!)
+        const cfgMap = {
+            kneel_kiss:    { approach: 540, holdEnd: 3850, total: 4300, halfD: 0.45, sideShift: 0.0,  fxTheme: 'kiss',  fxY: 0.98 },
+            give_rose:     { approach: 520, holdEnd: 3750, total: 4200, halfD: 0.50, sideShift: 0.0,  fxTheme: 'kiss',  fxY: 1.34 },
+            forehead_kiss: { approach: 560, holdEnd: 3550, total: 4050, halfD: 0.36, sideShift: 0.0,  fxTheme: 'hug',   fxY: 1.52 },
+            head_pat:      { approach: 520, holdEnd: 3600, total: 4050, halfD: 0.26, sideShift: 0.26, fxTheme: 'hands', fxY: 1.66 }
+        };
+        const cfg = cfgMap[mt] || cfgMap.head_pat;
+
+        if (tMs >= cfg.total) {
+            finishRomanceAnim();
+            return;
+        }
+
+        const perpX = Math.cos(ra.angle);
+        const perpZ = -Math.sin(ra.angle);
+
+        const mStartX = iAmMahdi ? ra.myStartX : ra.pStartX;
+        const mStartZ = iAmMahdi ? ra.myStartZ : ra.pStartZ;
+        const pStartX = iAmMahdi ? ra.pStartX : ra.myStartX;
+        const pStartZ = iAmMahdi ? ra.pStartZ : ra.myStartZ;
+
+        const mTargetX = ra.midX - dirX * cfg.halfD - perpX * cfg.sideShift;
+        const mTargetZ = ra.midZ - dirZ * cfg.halfD - perpZ * cfg.sideShift;
+        const pTargetX = ra.midX + dirX * cfg.halfD + perpX * cfg.sideShift;
+        const pTargetZ = ra.midZ + dirZ * cfg.halfD + perpZ * cfg.sideShift;
+
+        if (tMs < cfg.approach) {
+            const k = smoothstep(tMs / cfg.approach);
+            mahdiX = mStartX + (mTargetX - mStartX) * k;
+            mahdiZ = mStartZ + (mTargetZ - mStartZ) * k;
+            parmisX = pStartX + (pTargetX - pStartX) * k;
+            parmisZ = pStartZ + (pTargetZ - pStartZ) * k;
+            mahdiMoving = true;
+            parmisMoving = true;
+        } else if (tMs < cfg.holdEnd) {
+            const hk = Math.max(0, Math.min(1, (tMs - cfg.approach) / (cfg.holdEnd - cfg.approach)));
+            mahdiX = mTargetX;
+            mahdiZ = mTargetZ;
+            parmisX = pTargetX;
+            parmisZ = pTargetZ;
+
+            const emotePrefix = {
+                kneel_kiss: 'rom_kneel',
+                give_rose: 'rom_rose',
+                forehead_kiss: 'rom_forehead',
+                head_pat: 'rom_pat'
+            }[mt];
+            mahdiEmote = `${emotePrefix}_att`;
+            parmisEmote = `${emotePrefix}_rec`;
+            mahdiProg = hk;
+            parmisProg = hk;
+
+            if (!ra.fxTriggered && hk > 0.14) {
+                ra.fxTriggered = true;
+                spawn3DCelebrationFX(new THREE.Vector3(ra.midX, cfg.fxY, ra.midZ), cfg.fxTheme, 12);
+                if (navigator.vibrate) navigator.vibrate([22, 30, 22]);
+            }
+            if (!ra.speechShown && hk > 0.22) {
+                ra.speechShown = true;
+                showAvatarSpeechBubble(!iAmMahdi, getRomanceReactText(mt));
+            }
+        } else {
+            const rk = smoothstep((tMs - cfg.holdEnd) / (cfg.total - cfg.holdEnd));
+            const sep = cfg.halfD + 0.14 * rk;
+            mahdiX = ra.midX - dirX * sep;
+            mahdiZ = ra.midZ - dirZ * sep;
+            parmisX = ra.midX + dirX * sep;
+            parmisZ = ra.midZ + dirZ * sep;
+        }
+    }
+
+    const clampedM = clampWorldPosition(mahdiX, mahdiZ, { checkPartner: false });
+    const clampedP = clampWorldPosition(parmisX, parmisZ, { checkPartner: false });
+
+    if (iAmMahdi) {
+        myState.x = clampedM.x;
+        myState.z = clampedM.z;
+        myState.rotY = lerpAngle(myState.rotY, mahdiRot, 0.28);
+        myState.moving = mahdiMoving;
+        myState.emote = mahdiEmote;
+        myState.emoteUntil = mahdiEmote ? (Date.now() + 280) : 0;
+        myState.romanceProg = mahdiProg;
+        myState.liftY = mahdiLift;
+        myState.blushUntil = Date.now() + 1200;
+
+        partnerState.x = partnerState.targetX = clampedP.x;
+        partnerState.z = partnerState.targetZ = clampedP.z;
+        partnerState.rotY = partnerState.targetRotY = lerpAngle(partnerState.rotY, parmisRot, 0.28);
+        partnerState.moving = parmisMoving;
+        partnerState.emote = parmisEmote;
+        partnerState.emoteUntil = parmisEmote ? (Date.now() + 280) : 0;
+        partnerState.romanceProg = parmisProg;
+        partnerState.liftY = parmisLift;
+        partnerState.blushUntil = Date.now() + 1800;
+    } else {
+        myState.x = clampedP.x;
+        myState.z = clampedP.z;
+        myState.rotY = lerpAngle(myState.rotY, parmisRot, 0.28);
+        myState.moving = parmisMoving;
+        myState.emote = parmisEmote;
+        myState.emoteUntil = parmisEmote ? (Date.now() + 280) : 0;
+        myState.romanceProg = parmisProg;
+        myState.liftY = parmisLift;
+        myState.blushUntil = Date.now() + 1800;
+
+        partnerState.x = partnerState.targetX = clampedM.x;
+        partnerState.z = partnerState.targetZ = clampedM.z;
+        partnerState.rotY = partnerState.targetRotY = lerpAngle(partnerState.rotY, mahdiRot, 0.28);
+        partnerState.moving = mahdiMoving;
+        partnerState.emote = mahdiEmote;
+        partnerState.emoteUntil = mahdiEmote ? (Date.now() + 280) : 0;
+        partnerState.romanceProg = mahdiProg;
+        partnerState.liftY = mahdiLift;
+        partnerState.blushUntil = Date.now() + 1200;
+    }
+}
+
+function finishRomanceAnim() {
+    myState.emote = null;
+    myState.moving = false;
+    myState.romanceProg = 0;
+    myState.liftY = 0;
+    partnerState.emote = null;
+    partnerState.moving = false;
+    partnerState.romanceProg = 0;
+    partnerState.liftY = 0;
+    romanceAnim = null;
+    updateOrbitStopBannerUI();
+    broadcastMyAvatarState(true);
+}
+
+window.triggerMahdiRomance = function(moveType) {
+    if (currentUser !== 'مهدی') return;
+    toggleRomancePopover(false);
+    if (coupleAnim || lanternCeremony || teaseAnim || romanceAnim) return;
+
+    const dist = getDistanceToPartner();
+    if (dist > 4.8) {
+        showWorldToast('یه کم نزدیک‌تر به پارمیس برو!');
+        return;
+    }
+
+    const midX = (myState.x + partnerState.x) / 2;
+    const midZ = (myState.z + partnerState.z) / 2;
+    const centerX = partnerState.x;
+    const centerZ = partnerState.z;
+    const angle = Math.atan2(partnerState.x - myState.x, partnerState.z - myState.z);
+
+    startRomanceAnim(moveType, midX, midZ, angle, centerX, centerZ);
+    broadcastEvent('romance_trigger', { moveType, midX, midZ, angle, centerX, centerZ, from: currentUser });
+    broadcastMyAvatarState(true);
+};
+
 window.triggerHugAction = function() {
-    if (coupleAnim || lanternCeremony) return;
+    if (coupleAnim || lanternCeremony || teaseAnim || romanceAnim) return;
     let dist = getDistanceToPartner();
     if (dist > 4.2) {
         // اگر خیلی دوریم اول به نزدیکی پارتنر میاریم تا راه رفتن نرمش قشنگ باشه
@@ -1955,7 +2880,7 @@ window.triggerHugAction = function() {
 };
 
 window.triggerKissAction = function() {
-    if (coupleAnim || lanternCeremony) return;
+    if (coupleAnim || lanternCeremony || teaseAnim || romanceAnim) return;
     const dist = getDistanceToPartner();
 
     if (dist <= 3.8) {
@@ -1978,8 +2903,8 @@ window.triggerKissAction = function() {
         myState.emoteUntil = Date.now() + 2100;
         myState.blushUntil = Date.now() + 2400;
 
-        const fromP = new THREE.Vector3(myState.x, 1.48, myState.z);
-        const toP = new THREE.Vector3(partnerState.x, 1.55, partnerState.z);
+        const fromP = new THREE.Vector3(myState.x, 1.42 * getAvatarHeightScale(currentUser), myState.z);
+        const toP = new THREE.Vector3(partnerState.x, 1.48 * getAvatarHeightScale(partnerName), partnerState.z);
         spawnFlying3DKissHeart(fromP, toP, () => {
             partnerState.blushUntil = Date.now() + 2600;
             spawn3DCelebrationFX(toP, 'kiss', 10);
@@ -1992,14 +2917,23 @@ window.triggerKissAction = function() {
     }
 };
 
+function computeHandPartnerPos(leaderX, leaderZ, leaderRotY, leaderRole) {
+    const sideSign = (leaderRole === 'مهدی') ? 1 : -1;
+    const sideX = Math.cos(leaderRotY) * HAND_HOLD_DIST * sideSign;
+    const sideZ = -Math.sin(leaderRotY) * HAND_HOLD_DIST * sideSign;
+    return clampWorldPosition(leaderX + sideX, leaderZ + sideZ, { checkPartner: false });
+}
+
 window.toggleHoldHandsAction = function() {
-    if (coupleAnim || lanternCeremony) return;
+    if (coupleAnim || lanternCeremony || teaseAnim || romanceAnim) return;
     if (myState.holdingHands) {
         myState.holdingHands = false;
         myState.isLeader = false;
         partnerState.holdingHands = false;
+        partnerState.isLeader = false;
         updateHoldHandsBtnUI();
-        broadcastEvent('hold_hands_sync', { active: false, leader: null });
+        broadcastEvent('hold_hands_sync', { active: false, leader: null, seq: Date.now() });
+        broadcastMyAvatarState(true);
         showWorldToast('دست‌ها رها شد');
         return;
     }
@@ -2009,29 +2943,34 @@ window.toggleHoldHandsAction = function() {
         return;
     }
 
+    const seq = Date.now();
     myState.sitting = false;
     myState.holdingHands = true;
     myState.isLeader = true;
+    myState.handLeaderSeq = seq;
     partnerState.sitting = false;
     partnerState.holdingHands = true;
+    partnerState.isLeader = false;
+    partnerState.handLeaderSeq = seq;
 
-    // قرار گرفتن شونه‌به‌شونه بدون هیچ برخوردی
-    const sideSign = currentUser === 'مهدی' ? 1 : -1;
-    const pSide = clampWorldPosition(
-        myState.x + Math.cos(myState.rotY) * 0.72 * sideSign,
-        myState.z - Math.sin(myState.rotY) * 0.72 * sideSign,
-        { checkPartner: false }
-    );
-    if (!partnerState.online) {
-        partnerState.targetX = pSide.x;
-        partnerState.targetZ = pSide.z;
-        partnerState.targetRotY = myState.rotY;
-    }
+    // قرار گرفتن دقیق شونه‌به‌شونه (فاصله 0.68 متر -> دو دست دقیقاً در هم!)
+    const pSide = computeHandPartnerPos(myState.x, myState.z, myState.rotY, currentUser);
+    partnerState.targetX = pSide.x;
+    partnerState.targetZ = pSide.z;
+    partnerState.targetRotY = myState.rotY;
 
     updateHoldHandsBtnUI();
-    broadcastEvent('hold_hands_sync', { active: true, leader: currentUser });
-    spawn3DCelebrationFX(new THREE.Vector3((myState.x + partnerState.x) / 2, 1.15, (myState.z + partnerState.z) / 2), 'hands', 7);
-    showWorldToast('دست همو گرفتید — با هم قدم بزنید');
+    broadcastEvent('hold_hands_sync', {
+        active: true,
+        leader: currentUser,
+        seq,
+        x: myState.x,
+        z: myState.z,
+        rotY: myState.rotY
+    });
+    broadcastMyAvatarState(true);
+    spawn3DCelebrationFX(new THREE.Vector3((myState.x + pSide.x) / 2, 1.12, (myState.z + pSide.z) / 2), 'hands', 10);
+    showWorldToast('دست همو گرفتید — هر کدوم راه برید با هم قدم می‌زنید');
     if (navigator.vibrate) navigator.vibrate(25);
 };
 
@@ -2044,7 +2983,7 @@ function updateHoldHandsBtnUI() {
 }
 
 window.triggerEmoteAction = function(type) {
-    if (coupleAnim || lanternCeremony) return;
+    if (coupleAnim || lanternCeremony || teaseAnim || romanceAnim) return;
     if (type === 'kiss') {
         window.triggerKissAction();
         return;
@@ -2060,7 +2999,7 @@ window.triggerEmoteAction = function(type) {
 };
 
 window.toggleSitOnBench = function() {
-    if (coupleAnim || lanternCeremony) return;
+    if (coupleAnim || lanternCeremony || teaseAnim || romanceAnim) return;
     if (myState.sitting) {
         myState.sitting = false;
         myState.z = -20.1;
@@ -2074,7 +3013,7 @@ window.toggleSitOnBench = function() {
     myState.sitting = true;
     myState.emote = null;
     myState.x = (currentUser === 'مهدی') ? -0.54 : 0.54;
-    myState.z = -21.26;
+    myState.z = (currentUser === 'مهدی') ? -21.56 : -21.59;
     myState.rotY = Math.PI;
     camYaw = 0;
     showWorldToast('نشستید زیر ماه و ستاره‌ها 🌙✨');
@@ -2083,7 +3022,7 @@ window.toggleSitOnBench = function() {
 };
 
 window.toggleMuseumTerraceTeleport = function() {
-    if (coupleAnim || lanternCeremony) return;
+    if (coupleAnim || lanternCeremony || teaseAnim || romanceAnim) return;
     myState.sitting = false;
     const onTerrace = myState.z < -13;
     if (onTerrace) {
@@ -2528,6 +3467,7 @@ function broadcastMyAvatarState(force = false) {
         emote: (myState.emoteUntil > now) ? myState.emote : null,
         holdingHands: myState.holdingHands,
         isLeader: myState.isLeader,
+        handLeaderSeq: myState.handLeaderSeq,
         outfit: myAvatar ? myAvatar.outfit : null
     });
 }
@@ -2561,12 +3501,26 @@ function setupWorldRealtime() {
             const wasOffline = !partnerState.online;
             partnerState.online = true;
             partnerState.lastSeenMs = Date.now();
-            partnerState.targetX = Number(payload.x ?? partnerState.targetX);
-            partnerState.targetZ = Number(payload.z ?? partnerState.targetZ);
-            partnerState.targetRotY = Number(payload.rotY ?? partnerState.targetRotY);
-            partnerState.moving = Boolean(payload.moving);
+
+            // مدیریت انتقال نرم رهبری در حالت دست‌دردست (هیچ‌وقت دو نفر از هم جدا نمی‌شوند!)
+            const pSeq = Number(payload.handLeaderSeq || 0);
+            if (myState.holdingHands && payload.holdingHands && payload.isLeader && pSeq > myState.handLeaderSeq) {
+                myState.isLeader = false;
+                myState.handLeaderSeq = pSeq;
+                partnerState.isLeader = true;
+                partnerState.handLeaderSeq = pSeq;
+            }
+
+            // اگر الان من لیدر دست‌دردست هستم، پکت موقعیت قدیمی فالوور رو نادیده بگیر تا کنار دستم قفل بماند
+            const iLeadHandsNow = (myState.holdingHands && myState.isLeader && !teaseAnim && !romanceAnim && !coupleAnim && !lanternCeremony);
+            if (!iLeadHandsNow && !teaseAnim && !romanceAnim && !coupleAnim && !lanternCeremony) {
+                partnerState.targetX = Number(payload.x ?? partnerState.targetX);
+                partnerState.targetZ = Number(payload.z ?? partnerState.targetZ);
+                partnerState.targetRotY = Number(payload.rotY ?? partnerState.targetRotY);
+                partnerState.moving = Boolean(payload.moving);
+            }
             partnerState.sitting = Boolean(payload.sitting);
-            if (payload.emote && !coupleAnim) {
+            if (payload.emote && !coupleAnim && !teaseAnim && !romanceAnim && !lanternCeremony) {
                 partnerState.emote = payload.emote;
                 partnerState.emoteUntil = Date.now() + 2600;
             }
@@ -2606,8 +3560,8 @@ function setupWorldRealtime() {
                 showWorldToast(`${partnerName} بوست کرد!`);
                 if (navigator.vibrate) navigator.vibrate([25, 35, 25]);
             } else {
-                const fromP = new THREE.Vector3(partnerState.x, 1.48, partnerState.z);
-                const toP = new THREE.Vector3(myState.x, 1.55, myState.z);
+                const fromP = new THREE.Vector3(partnerState.x, 1.42 * getAvatarHeightScale(partnerName), partnerState.z);
+                const toP = new THREE.Vector3(myState.x, 1.48 * getAvatarHeightScale(currentUser), myState.z);
                 partnerState.emote = 'blown_kiss';
                 partnerState.emoteUntil = Date.now() + 2100;
                 spawnFlying3DKissHeart(fromP, toP, () => {
@@ -2619,18 +3573,57 @@ function setupWorldRealtime() {
         })
         .on('broadcast', { event: 'hold_hands_sync' }, ({ payload }) => {
             if (!payload) return;
+            const seq = Number(payload.seq || Date.now());
             if (payload.active) {
+                const wasHolding = myState.holdingHands;
                 myState.sitting = false;
                 myState.holdingHands = true;
-                myState.isLeader = (payload.leader === currentUser);
                 partnerState.holdingHands = true;
-                showWorldToast(`${partnerName} دستت رو گرفت`);
+                if (seq >= myState.handLeaderSeq) {
+                    myState.handLeaderSeq = seq;
+                    myState.isLeader = (payload.leader === currentUser);
+                    partnerState.isLeader = (payload.leader === partnerName);
+                    partnerState.handLeaderSeq = seq;
+                    if (!myState.isLeader && typeof payload.x === 'number' && typeof payload.z === 'number') {
+                        partnerState.targetX = payload.x;
+                        partnerState.targetZ = payload.z;
+                        if (typeof payload.rotY === 'number') partnerState.targetRotY = payload.rotY;
+                    }
+                }
+                if (!wasHolding && !payload.silent) {
+                    showWorldToast(`${partnerName} دستت رو گرفت`);
+                }
             } else {
                 myState.holdingHands = false;
                 myState.isLeader = false;
                 partnerState.holdingHands = false;
+                partnerState.isLeader = false;
             }
             updateHoldHandsBtnUI();
+        })
+        .on('broadcast', { event: 'tease_trigger' }, ({ payload }) => {
+            if (!payload || payload.from !== 'پارمیس') return;
+            startTeaseAnim(payload.moveType || 'slap', Number(payload.midX || 0), Number(payload.midZ || 0), Number(payload.angle || 0));
+        })
+        .on('broadcast', { event: 'romance_trigger' }, ({ payload }) => {
+            if (!payload || payload.from !== 'مهدی') return;
+            startRomanceAnim(
+                payload.moveType || 'head_pat',
+                Number(payload.midX || 0),
+                Number(payload.midZ || 0),
+                Number(payload.angle || 0),
+                Number(payload.centerX ?? payload.midX ?? 0),
+                Number(payload.centerZ ?? payload.midZ ?? 0)
+            );
+        })
+        .on('broadcast', { event: 'romance_stop' }, ({ payload }) => {
+            if (!romanceAnim || romanceAnim.moveType !== 'orbit_around' || romanceAnim.stopping) return;
+            romanceAnim.stopping = true;
+            romanceAnim.stopTime = performance.now();
+            updateOrbitStopBannerUI();
+            const iAmMahdi = (currentUser === 'مهدی');
+            showAvatarSpeechBubble(!iAmMahdi, getRomanceReactText('orbit_around'));
+            spawn3DCelebrationFX(new THREE.Vector3(romanceAnim.centerX, 1.55, romanceAnim.centerZ), 'hug', 12);
         })
         .on('broadcast', { event: 'lantern_ceremony' }, ({ payload }) => {
             if (!payload || !payload.lantern) return;
@@ -2661,7 +3654,8 @@ function animateAvatar(avatarObj, stateObj, elapsed, isPartner) {
     const activeEmote = (stateObj.emoteUntil > now) ? stateObj.emote : null;
     const isBlushing = (stateObj.blushUntil > now) || activeEmote === 'hug' || activeEmote === 'close_kiss' || activeEmote === 'blown_kiss';
 
-    avatarObj.root.position.set(stateObj.x, stateObj.sitting ? -0.14 : 0, stateObj.z);
+    const sitRootY = avatarObj.isFemale ? 0.14 : 0.065;
+    avatarObj.root.position.set(stateObj.x, stateObj.sitting ? sitRootY : Number(stateObj.liftY || 0), stateObj.z);
     avatarObj.root.rotation.y = stateObj.rotY;
 
     // ریست مفاصل
@@ -2671,15 +3665,40 @@ function animateAvatar(avatarObj, stateObj, elapsed, isPartner) {
     avatarObj.headPivot.rotation.set(0, 0, 0);
     avatarObj.leftArmPivot.rotation.set(0, 0, -0.06);
     avatarObj.rightArmPivot.rotation.set(0, 0, 0.06);
+    avatarObj.leftArmPivot.scale.set(1, 1, 1);
+    avatarObj.rightArmPivot.scale.set(1, 1, 1);
     avatarObj.leftElbowPivot.rotation.set(0, 0, 0);
     avatarObj.rightElbowPivot.rotation.set(0, 0, 0);
     avatarObj.leftLegPivot.rotation.set(0, 0, 0);
     avatarObj.rightLegPivot.rotation.set(0, 0, 0);
+    if (avatarObj.leftKneePivot) avatarObj.leftKneePivot.rotation.set(0, 0, 0);
+    if (avatarObj.rightKneePivot) avatarObj.rightKneePivot.rotation.set(0, 0, 0);
+    if (avatarObj.knifeProp) avatarObj.knifeProp.visible = (activeEmote === 'tease_knife_att');
+    if (avatarObj.roseProp) avatarObj.roseProp.visible = (activeEmote === 'rom_rose_att');
+    if (avatarObj.dizzyStarsGroup) {
+        const showStars = (activeEmote === 'tease_slap_rec' || activeEmote === 'tease_beat_rec');
+        avatarObj.dizzyStarsGroup.visible = showStars;
+        if (showStars) {
+            avatarObj.dizzyStarsGroup.rotation.y = elapsed * 5.2;
+            avatarObj.dizzyStarsGroup.rotation.z = Math.sin(elapsed * 4.0) * 0.12;
+        }
+    }
 
-    // حالت چهره (چشم‌های خندان بسته و لب بوس)
-    const happyClosed = (activeEmote === 'hug' || activeEmote === 'close_kiss');
-    avatarObj.openEyesGroup.visible = !happyClosed;
-    avatarObj.closedEyesGroup.visible = happyClosed;
+    // حالت چهره (چشم‌های بسته برای بغل، بوس و لحظه درد گرفتن نمایشی مهدی!)
+    const eyesClosed = (
+        activeEmote === 'hug' ||
+        activeEmote === 'close_kiss' ||
+        activeEmote === 'tease_bite_rec' ||
+        activeEmote === 'tease_slap_rec' ||
+        activeEmote === 'tease_beat_rec' ||
+        activeEmote === 'tease_pinch_rec' ||
+        activeEmote === 'rom_kneel_rec' ||
+        activeEmote === 'rom_forehead_att' ||
+        activeEmote === 'rom_forehead_rec' ||
+        activeEmote === 'rom_pat_rec'
+    );
+    avatarObj.openEyesGroup.visible = !eyesClosed;
+    avatarObj.closedEyesGroup.visible = eyesClosed;
     const kissFace = (activeEmote === 'close_kiss' || activeEmote === 'blown_kiss');
     avatarObj.smileMouth.visible = !kissFace;
     avatarObj.kissMouth.visible = kissFace;
@@ -2688,72 +3707,75 @@ function animateAvatar(avatarObj, stateObj, elapsed, isPartner) {
 
     // انیمیشن بال‌های فرشته سفید پارمیس (تکان لطیف و زنده)
     if (avatarObj.leftWingPivot && avatarObj.rightWingPivot) {
-        const wingSpeed = (activeEmote === 'hug' || activeEmote === 'close_kiss' || activeEmote === 'dance') ? 7.5 : (stateObj.moving ? 5.2 : 2.3);
-        const wingAmp = (activeEmote === 'hug' || activeEmote === 'close_kiss' || activeEmote === 'dance') ? 0.20 : (stateObj.moving ? 0.14 : 0.075);
+        const isExcitedWing = (activeEmote === 'hug' || activeEmote === 'close_kiss' || activeEmote === 'dance' || (activeEmote && activeEmote.startsWith('rom_')));
+        const wingSpeed = isExcitedWing ? 8.2 : (stateObj.moving ? 5.2 : 2.3);
+        const wingAmp = isExcitedWing ? 0.22 : (stateObj.moving ? 0.14 : 0.075);
         const flap = Math.sin(elapsed * wingSpeed) * wingAmp;
         avatarObj.leftWingPivot.rotation.y = 0.34 + flap;
         avatarObj.rightWingPivot.rotation.y = -0.34 - flap;
     }
 
     if (activeEmote === 'hug') {
-        // آغوش واقعی گونه-به-گونه (محاسبه‌شده با هندسه دقیق — صفر تداخل سر و دست!)
-        const sway = Math.sin(elapsed * 2.6) * 0.035;
-        avatarObj.bodyRoot.rotation.x = 0.02;
+        // آغوش واقعی با حلقه شدن دست‌های هر دو از بیرون دور کمر و پشت هم (صفر فرو رفتن دست در بدن!)
+        const sway = Math.sin(elapsed * 2.6) * 0.028;
         avatarObj.bodyRoot.rotation.z = sway;
         avatarObj.bodyRoot.position.y = Math.sin(elapsed * 3.2) * 0.01;
-        // جابجایی ظریف سر به سمت بیرون تا گونه‌ها نرم کنار هم بنشینند و سرها در هم نروند
         avatarObj.headPivot.position.set(-0.075, 1.48, 0);
-        avatarObj.headPivot.rotation.set(0.03, 0.12, -0.14);
 
         if (avatarObj.isFemale) {
-            // پارمیس دست‌ها رو بالا و صمیمی دور شانه‌های مهدی حلقه می‌کنه
-            avatarObj.leftArmPivot.rotation.set(-1.30, -0.30, 0.50);
-            avatarObj.leftElbowPivot.rotation.set(0, 0, 0);
-            avatarObj.rightArmPivot.rotation.set(-1.30, -0.30, 0.70);
-            avatarObj.rightElbowPivot.rotation.set(0, 0, -0.40);
+            avatarObj.bodyRoot.rotation.x = 0.04;
+            avatarObj.headPivot.rotation.set(-0.08, 0.10, -0.15);
+            // پارمیس دست‌ها رو از بیرون دور کمر/سینه‌ی مهدی حلقه می‌کنه
+            avatarObj.leftArmPivot.rotation.set(-1.42, 0, -0.18);
+            avatarObj.leftElbowPivot.rotation.set(0, 0, 0.58);
+            avatarObj.rightArmPivot.rotation.set(-1.42, 0, 0.74);
+            avatarObj.rightElbowPivot.rotation.set(0, 0, -0.42);
         } else {
-            // مهدی دست‌ها رو گرم دور کمر پارمیس حلقه می‌کنه
-            avatarObj.leftArmPivot.rotation.set(-1.70, 0.70, 0.70);
-            avatarObj.leftElbowPivot.rotation.set(0, 0, 0);
-            avatarObj.rightArmPivot.rotation.set(-1.50, 0.60, 0.60);
-            avatarObj.rightElbowPivot.rotation.set(0, 0, -0.40);
+            avatarObj.bodyRoot.rotation.x = 0.06;
+            avatarObj.headPivot.rotation.set(0.14, 0.10, -0.16);
+            // مهدی هر دو دست رو از بیرون دور پشت و کمر پارمیس حلقه می‌کنه (کاملاً واضح از همه زوایا!)
+            avatarObj.leftArmPivot.rotation.set(-1.28, 0, -0.16);
+            avatarObj.leftElbowPivot.rotation.set(0, 0, 0.65);
+            avatarObj.rightArmPivot.rotation.set(-1.28, 0, 0.56);
+            avatarObj.rightElbowPivot.rotation.set(0, 0, -0.52);
         }
     } else if (activeEmote === 'close_kiss') {
-        // بوس واقعی از نزدیک (سرها بدون همپوشانی + لب‌ها دقیقاً روبه‌روی هم + دست روی گونه و کمر)
+        // بوس نزدیک واقعی با اختلاف قد ۱۸۶ و ۱۶۰: مهدی کمی خم میشه پایین و پارمیس نوک‌پا میاد بالا تا لب‌ها دقیقاً به هم برسن!
         const pulse = Math.sin(elapsed * 3.2) * 0.008;
-        avatarObj.bodyRoot.rotation.x = 0.06 + pulse;
-        avatarObj.headPivot.rotation.set(0.02, 0, -0.14);
-
         if (avatarObj.isFemale) {
-            // دست‌های پارمیس به نرمی روی سینه و شانه‌های مهدی
-            avatarObj.leftArmPivot.rotation.set(-1.60, 0.60, -0.20);
-            avatarObj.leftElbowPivot.rotation.set(0, 0, 0.80);
-            avatarObj.rightArmPivot.rotation.set(-1.60, -0.60, 0.20);
-            avatarObj.rightElbowPivot.rotation.set(0, 0, -0.80);
+            avatarObj.bodyRoot.position.y = 0.06;
+            avatarObj.bodyRoot.rotation.x = 0.06 + pulse;
+            avatarObj.headPivot.rotation.set(-0.26, 0, -0.10);
+            avatarObj.leftArmPivot.rotation.set(-1.68, 0.45, -0.16);
+            avatarObj.leftElbowPivot.rotation.set(-0.20, 0, 0.72);
+            avatarObj.rightArmPivot.rotation.set(-1.68, -0.45, 0.16);
+            avatarObj.rightElbowPivot.rotation.set(-0.20, 0, -0.72);
         } else {
-            // دست راست مهدی مهربون سمت گونه/گردن پارمیس و دست چپ روی کمر
-            avatarObj.rightArmPivot.rotation.set(-1.70, 0.70, -0.10);
-            avatarObj.rightElbowPivot.rotation.set(0, 0, -0.40);
-            avatarObj.leftArmPivot.rotation.set(-1.20, 0.0, -0.10);
-            avatarObj.leftElbowPivot.rotation.set(0, 0, 0.40);
+            avatarObj.bodyRoot.position.y = -0.02;
+            avatarObj.bodyRoot.rotation.x = 0.15 + pulse;
+            avatarObj.headPivot.rotation.set(0.24, 0, -0.10);
+            avatarObj.rightArmPivot.rotation.set(-1.55, 0.52, -0.14);
+            avatarObj.rightElbowPivot.rotation.set(-0.18, 0, -0.36);
+            avatarObj.leftArmPivot.rotation.set(-1.18, 0.0, -0.10);
+            avatarObj.leftElbowPivot.rotation.set(-0.14, 0, 0.36);
         }
     } else if (activeEmote === 'lantern_hold') {
-        // گرفتن دودستی و هماهنگ فانوس آرزو در سینه/شانه بین دو نفر
-        const sway = Math.sin(elapsed * 3.0) * 0.025;
+        // گرفتن دودستی و هماهنگ فانوس آرزو بین مهدی (۱۸۶) و پارمیس (۱۶۰)
+        const sway = Math.sin(elapsed * 3.0) * 0.024;
         avatarObj.bodyRoot.rotation.x = 0.03;
         avatarObj.bodyRoot.position.y = sway * 0.5;
-        avatarObj.headPivot.rotation.set(-0.08, avatarObj.isFemale ? -0.14 : 0.14, 0);
+        avatarObj.headPivot.rotation.set(avatarObj.isFemale ? -0.12 : 0.02, avatarObj.isFemale ? -0.14 : 0.14, 0);
 
         if (avatarObj.isFemale) {
-            avatarObj.rightArmPivot.rotation.set(-1.23 + sway, -0.05, -0.12);
-            avatarObj.rightElbowPivot.rotation.set(-0.90, 0, -0.30);
-            avatarObj.leftArmPivot.rotation.set(-1.68 + sway, 0, 0.26);
-            avatarObj.leftElbowPivot.rotation.set(0, 0, 0.50);
+            avatarObj.rightArmPivot.rotation.set(-1.35 + sway, -0.05, -0.12);
+            avatarObj.rightElbowPivot.rotation.set(-0.82, 0, -0.28);
+            avatarObj.leftArmPivot.rotation.set(-1.78 + sway, 0, 0.26);
+            avatarObj.leftElbowPivot.rotation.set(0, 0, 0.46);
         } else {
-            avatarObj.leftArmPivot.rotation.set(-1.34 + sway, 0, 0.12);
-            avatarObj.leftElbowPivot.rotation.set(-0.67, 0, 0.51);
-            avatarObj.rightArmPivot.rotation.set(-1.68 + sway, 0, -0.43);
-            avatarObj.rightElbowPivot.rotation.set(0, 0, -0.28);
+            avatarObj.leftArmPivot.rotation.set(-1.22 + sway, 0, 0.12);
+            avatarObj.leftElbowPivot.rotation.set(-0.62, 0, 0.48);
+            avatarObj.rightArmPivot.rotation.set(-1.54 + sway, 0, -0.40);
+            avatarObj.rightElbowPivot.rotation.set(0, 0, -0.26);
         }
     } else if (activeEmote === 'lantern_lift') {
         // بالا بردن نرم و دودستی فانوس و رها کردنش رو به آسمان شب
@@ -2763,15 +3785,15 @@ function animateAvatar(avatarObj, stateObj, elapsed, isPartner) {
         avatarObj.headPivot.rotation.set(-0.08 - liftK * 0.30, avatarObj.isFemale ? -0.08 : 0.08, 0);
 
         if (avatarObj.isFemale) {
-            avatarObj.rightArmPivot.rotation.set(-1.23 + (-2.19 - (-1.23)) * liftK, -0.05 * (1 - liftK), -0.12 + (-0.18 - (-0.12)) * liftK);
-            avatarObj.rightElbowPivot.rotation.set(-0.90 * (1 - liftK), 0, -0.30 * (1 - liftK));
-            avatarObj.leftArmPivot.rotation.set(-1.68 + (-2.20 - (-1.68)) * liftK, 0, 0.26 + (0.36 - 0.26) * liftK);
-            avatarObj.leftElbowPivot.rotation.set(0, 0, 0.50 * (1 - liftK));
+            avatarObj.rightArmPivot.rotation.set(-1.35 + (-2.30 - (-1.35)) * liftK, -0.05 * (1 - liftK), -0.12 + (-0.18 - (-0.12)) * liftK);
+            avatarObj.rightElbowPivot.rotation.set(-0.82 * (1 - liftK), 0, -0.28 * (1 - liftK));
+            avatarObj.leftArmPivot.rotation.set(-1.78 + (-2.30 - (-1.78)) * liftK, 0, 0.26 + (0.36 - 0.26) * liftK);
+            avatarObj.leftElbowPivot.rotation.set(0, 0, 0.46 * (1 - liftK));
         } else {
-            avatarObj.leftArmPivot.rotation.set(-1.34 + (-2.19 - (-1.34)) * liftK, 0, 0.12 + (0.24 - 0.12) * liftK);
-            avatarObj.leftElbowPivot.rotation.set(-0.67 * (1 - liftK), 0, 0.51 * (1 - liftK));
-            avatarObj.rightArmPivot.rotation.set(-1.68 + (-2.20 - (-1.68)) * liftK, 0, -0.43 + (-0.41 - (-0.43)) * liftK);
-            avatarObj.rightElbowPivot.rotation.set(0, 0, -0.28 * (1 - liftK));
+            avatarObj.leftArmPivot.rotation.set(-1.22 + (-2.12 - (-1.22)) * liftK, 0, 0.12 + (0.24 - 0.12) * liftK);
+            avatarObj.leftElbowPivot.rotation.set(-0.62 * (1 - liftK), 0, 0.48 * (1 - liftK));
+            avatarObj.rightArmPivot.rotation.set(-1.54 + (-2.12 - (-1.54)) * liftK, 0, -0.40 + (-0.38 - (-0.40)) * liftK);
+            avatarObj.rightElbowPivot.rotation.set(0, 0, -0.26 * (1 - liftK));
         }
     } else if (activeEmote === 'lantern_gaze') {
         // نگاه عاشقانه به بالا (تماشای اوج گرفتن فانوس زیر ماه)
@@ -2802,18 +3824,280 @@ function animateAvatar(avatarObj, stateObj, elapsed, isPartner) {
         avatarObj.rightArmPivot.rotation.set(-2.3, 0, 0.35);
         avatarObj.rightElbowPivot.rotation.set(0, 0, Math.sin(elapsed * 12) * 0.42);
         avatarObj.headPivot.rotation.z = 0.1;
+    } else if (activeEmote === 'tease_bite_att') {
+        // پارمیس (۱۶۰) کمی روی پنجه میاد بالا و یه گاز بامزه از بازوی مهدی (۱۸۶) می‌گیره!
+        const k = Number(stateObj.teaseProg || 0);
+        const chomp = Math.sin(k * Math.PI * 4) * 0.15;
+        avatarObj.bodyRoot.position.y = 0.05;
+        avatarObj.bodyRoot.rotation.x = 0.18;
+        avatarObj.headPivot.rotation.set(0.14 + Math.abs(chomp), 0.12, -0.06);
+        avatarObj.leftArmPivot.rotation.set(-1.32, 0.25, 0.28);
+        avatarObj.leftElbowPivot.rotation.set(-0.52, 0, 0.22);
+        avatarObj.rightArmPivot.rotation.set(-1.32, -0.25, -0.28);
+        avatarObj.rightElbowPivot.rotation.set(-0.52, 0, -0.22);
+    } else if (activeEmote === 'tease_bite_rec') {
+        const k = Number(stateObj.teaseProg || 0);
+        const hop = k < 0.22 ? Math.sin((k / 0.22) * Math.PI) * 0.20 : 0;
+        const rub = Math.sin(elapsed * 16) * 0.18;
+        avatarObj.bodyRoot.position.y = hop;
+        avatarObj.bodyRoot.rotation.x = 0.12;
+        avatarObj.headPivot.rotation.set(0.20, Math.sin(elapsed * 14) * 0.22, -0.14);
+        avatarObj.rightArmPivot.rotation.set(-0.75, 0.45, -0.20);
+        avatarObj.rightElbowPivot.rotation.set(-1.25, 0, -0.35);
+        avatarObj.leftArmPivot.rotation.set(-1.10 + rub, -0.45, 0.55);
+        avatarObj.leftElbowPivot.rotation.set(-0.95, 0, 0.55 + rub);
+    } else if (activeEmote === 'tease_slap_att') {
+        // پارمیس (۱۶۰) یه پرش کیوت کوچولو می‌کنه بالا تا دستش به گونه مهدی (۱۸۶) برسه و سیلی شوخی بزنه!
+        const k = Number(stateObj.teaseProg || 0);
+        const hop = (k > 0.28 && k < 0.88) ? Math.sin(((k - 0.28) / 0.60) * Math.PI) * 0.22 : 0;
+        avatarObj.bodyRoot.position.y = hop;
+        avatarObj.headPivot.rotation.x = -0.14;
+        if (k < 0.45) {
+            const wk = smoothstep(k / 0.45);
+            avatarObj.bodyRoot.rotation.y = -0.36 * wk;
+            avatarObj.rightArmPivot.rotation.set(-1.62 * wk, -0.62 * wk, -0.88 * wk);
+            avatarObj.rightElbowPivot.rotation.set(-0.32 * wk, 0, -0.22 * wk);
+        } else {
+            const sk = smoothstep((k - 0.45) / 0.30);
+            avatarObj.bodyRoot.rotation.y = -0.36 + 0.74 * sk;
+            avatarObj.rightArmPivot.rotation.set(-1.82, -0.62 + 1.48 * sk, -0.88 + 1.46 * sk);
+            avatarObj.rightElbowPivot.rotation.set(-0.20, 0, 0.30 * sk);
+        }
+        avatarObj.leftArmPivot.rotation.set(-0.25, 0, -0.45);
+        avatarObj.leftElbowPivot.rotation.set(0, 0, 0.85);
+    } else if (activeEmote === 'tease_slap_rec') {
+        const k = Number(stateObj.teaseProg || 0);
+        const wobble = Math.sin(elapsed * 8) * 0.10 * (1 - k * 0.5);
+        avatarObj.bodyRoot.rotation.z = wobble;
+        avatarObj.bodyRoot.rotation.x = -0.08 * (1 - k);
+        const headSnap = k < 0.25 ? 0.92 : (0.92 - (k - 0.25) * 0.55);
+        avatarObj.headPivot.rotation.set(0.10, headSnap, -0.30 * (1 - k * 0.4));
+        avatarObj.rightArmPivot.rotation.set(-1.62, 0.32, 0.24);
+        avatarObj.rightElbowPivot.rotation.set(-1.48, 0, -0.58);
+        avatarObj.leftArmPivot.rotation.set(-0.25, 0, -0.35);
+    } else if (activeEmote === 'tease_beat_att') {
+        const flurry = Math.sin(elapsed * 22);
+        avatarObj.bodyRoot.rotation.x = 0.14;
+        avatarObj.bodyRoot.position.y = Math.abs(flurry) * 0.05;
+        avatarObj.headPivot.rotation.set(0.08, flurry * 0.10, 0);
+        avatarObj.leftArmPivot.rotation.set(-1.38 + flurry * 0.55, 0.22, 0.18);
+        avatarObj.leftElbowPivot.rotation.set(-0.65 - flurry * 0.45, 0, 0.15);
+        avatarObj.rightArmPivot.rotation.set(-1.38 - flurry * 0.55, -0.22, -0.18);
+        avatarObj.rightElbowPivot.rotation.set(-0.65 + flurry * 0.45, 0, -0.15);
+    } else if (activeEmote === 'tease_beat_rec') {
+        const flinch = Math.sin(elapsed * 24) * 0.055;
+        avatarObj.bodyRoot.position.y = -0.09 + Math.abs(flinch) * 0.4;
+        avatarObj.bodyRoot.rotation.x = 0.18;
+        avatarObj.bodyRoot.rotation.z = flinch;
+        avatarObj.headPivot.rotation.set(0.24, flinch * 2.2, 0);
+        avatarObj.leftArmPivot.rotation.set(-1.72, 0.35, 0.48);
+        avatarObj.leftElbowPivot.rotation.set(-1.35, 0, 0.65);
+        avatarObj.rightArmPivot.rotation.set(-1.72, -0.35, -0.48);
+        avatarObj.rightElbowPivot.rotation.set(-1.35, 0, -0.65);
+        avatarObj.leftLegPivot.rotation.x = -0.28;
+        avatarObj.rightLegPivot.rotation.x = -0.28;
+        if (avatarObj.leftKneePivot) avatarObj.leftKneePivot.rotation.x = 0.48;
+        if (avatarObj.rightKneePivot) avatarObj.rightKneePivot.rotation.x = 0.48;
+    } else if (activeEmote === 'tease_pinch_att') {
+        const twist = Math.sin(elapsed * 16) * 0.25;
+        avatarObj.bodyRoot.rotation.x = 0.10;
+        avatarObj.rightArmPivot.rotation.set(-1.28, 0.18, -0.12);
+        avatarObj.rightElbowPivot.rotation.set(-0.28, twist, -0.18);
+        avatarObj.leftArmPivot.rotation.set(-0.18, 0, -0.52);
+        avatarObj.leftElbowPivot.rotation.set(0, 0, 0.95);
+    } else if (activeEmote === 'tease_pinch_rec') {
+        const k = Number(stateObj.teaseProg || 0);
+        if (k < 0.28) {
+            const jk = k / 0.28;
+            const arc = Math.sin(jk * Math.PI);
+            avatarObj.bodyRoot.position.y = arc * 0.38;
+            avatarObj.bodyRoot.rotation.x = -0.12 * arc;
+            avatarObj.leftArmPivot.rotation.set(-1.6 * arc, 0, -0.85 * arc);
+            avatarObj.rightArmPivot.rotation.set(-1.6 * arc, 0, 0.85 * arc);
+            avatarObj.leftLegPivot.rotation.x = -0.75 * arc;
+            avatarObj.rightLegPivot.rotation.x = -0.75 * arc;
+            if (avatarObj.leftKneePivot) avatarObj.leftKneePivot.rotation.x = 1.25 * arc;
+            if (avatarObj.rightKneePivot) avatarObj.rightKneePivot.rotation.x = 1.25 * arc;
+        } else {
+            const wig = Math.sin(elapsed * 14) * 0.12;
+            avatarObj.bodyRoot.rotation.z = -0.16 + wig * 0.4;
+            avatarObj.bodyRoot.rotation.x = 0.14;
+            avatarObj.headPivot.rotation.set(0.18, wig, -0.15);
+            avatarObj.leftArmPivot.rotation.set(-0.85, 0.45, 0.35);
+            avatarObj.leftElbowPivot.rotation.set(-1.10, 0, 0.45);
+            avatarObj.rightArmPivot.rotation.set(-0.75, -0.35, -0.45);
+            avatarObj.rightElbowPivot.rotation.set(-1.15, 0, -0.45);
+        }
+    } else if (activeEmote === 'tease_knife_att') {
+        const wave = Math.sin(elapsed * 13) * 0.34;
+        avatarObj.bodyRoot.rotation.x = 0.08;
+        avatarObj.headPivot.rotation.set(-0.04, 0, Math.sin(elapsed * 6) * 0.08);
+        avatarObj.leftArmPivot.rotation.set(-0.14, 0, -0.58);
+        avatarObj.leftElbowPivot.rotation.set(0, 0, 1.12);
+        avatarObj.headPivot.rotation.x = -0.14;
+        avatarObj.rightArmPivot.rotation.set(-1.64 + wave, 0.18, -0.14);
+        avatarObj.rightElbowPivot.rotation.set(-0.34 + wave * 0.6, 0, -0.08);
+    } else if (activeEmote === 'tease_knife_rec') {
+        const shiver = Math.sin(elapsed * 34) * 0.055;
+        avatarObj.bodyRoot.rotation.x = -0.05;
+        avatarObj.bodyRoot.rotation.z = shiver * 0.5;
+        avatarObj.headPivot.rotation.set(-0.06, shiver * 1.4, shiver);
+        avatarObj.leftArmPivot.rotation.set(-2.82 + shiver, 0, -0.22);
+        avatarObj.leftElbowPivot.rotation.set(-0.18, 0, 0.12);
+        avatarObj.rightArmPivot.rotation.set(-2.82 - shiver, 0, 0.22);
+        avatarObj.rightElbowPivot.rotation.set(-0.18, 0, -0.12);
+        const k = Number(stateObj.teaseProg || 0);
+        if (k < 0.35) {
+            const step = Math.sin(elapsed * 16) * 0.35;
+            avatarObj.leftLegPivot.rotation.x = step;
+            avatarObj.rightLegPivot.rotation.x = -step;
+            if (avatarObj.leftKneePivot) avatarObj.leftKneePivot.rotation.x = Math.max(0, -step * 0.6);
+            if (avatarObj.rightKneePivot) avatarObj.rightKneePivot.rotation.x = Math.max(0, step * 0.6);
+        }
+    } else if (activeEmote === 'rom_kneel_att') {
+        // مهدی پایین‌تر زانو می‌زنه، سرش رو نرم میاره پایین و دقیقاً روی دست راست پارمیس بوس می‌زنه!
+        const k = Number(stateObj.romanceProg || 0);
+        const kneelEase = k < 0.18 ? smoothstep(k / 0.18) : (k > 0.86 ? 1 - smoothstep((k - 0.86) / 0.14) : 1.0);
+        const kissDip = (k > 0.22 && k < 0.80) ? Math.sin(((k - 0.22) / 0.58) * Math.PI) : 0;
+        avatarObj.bodyRoot.position.y = -0.29 * kneelEase;
+        avatarObj.bodyRoot.rotation.x = 0.21 * kneelEase + 0.06 * kissDip;
+        avatarObj.headPivot.rotation.set(0.32 * kneelEase + 0.10 * kissDip, 0, 0);
+        avatarObj.leftLegPivot.rotation.x = -1.38 * kneelEase;
+        if (avatarObj.leftKneePivot) avatarObj.leftKneePivot.rotation.x = 1.36 * kneelEase;
+        avatarObj.rightLegPivot.rotation.x = 0.10 * kneelEase;
+        if (avatarObj.rightKneePivot) avatarObj.rightKneePivot.rotation.x = 1.46 * kneelEase;
+        avatarObj.leftArmPivot.rotation.set(-1.42 * kneelEase, 0, 0.34);
+        avatarObj.leftElbowPivot.rotation.set(-0.28, 0, 0.34);
+        avatarObj.rightArmPivot.rotation.set(-1.42 * kneelEase, 0, -0.34);
+        avatarObj.rightElbowPivot.rotation.set(-0.28, 0, -0.34);
+    } else if (activeEmote === 'rom_kneel_rec') {
+        // پارمیس دست راستش رو واضح و کشیده جلو میده برای بوس و دست چپش آزاد و راحت کنارش قرار می‌گیره
+        const sway = Math.sin(elapsed * 2.8) * 0.035;
+        avatarObj.bodyRoot.rotation.z = sway;
+        avatarObj.headPivot.rotation.set(0.22, 0.04, -0.08 + sway);
+        avatarObj.rightArmPivot.rotation.set(-1.12, 0, -0.44);
+        avatarObj.rightElbowPivot.rotation.set(-0.22, 0, -0.06);
+        avatarObj.leftArmPivot.rotation.set(-0.25, 0, -0.16);
+        avatarObj.leftElbowPivot.rotation.set(-0.45, 0, 0.25);
+    } else if (activeEmote === 'rom_orbit_att') {
+        // مهدی (۱۸۶) با ذوق دور پارمیس (۱۶۰) می‌چرخه و دست تکون میده!
+        const stride = Math.sin(elapsed * 13);
+        avatarObj.leftLegPivot.rotation.x = stride * 0.62;
+        avatarObj.rightLegPivot.rotation.x = -stride * 0.62;
+        if (avatarObj.leftKneePivot) avatarObj.leftKneePivot.rotation.x = Math.max(0, -stride * 0.55);
+        if (avatarObj.rightKneePivot) avatarObj.rightKneePivot.rotation.x = Math.max(0, stride * 0.55);
+        avatarObj.bodyRoot.position.y = Math.abs(stride) * 0.06;
+        avatarObj.bodyRoot.rotation.z = -0.09;
+        avatarObj.headPivot.rotation.set(0.08, -0.45, 0.08);
+        avatarObj.leftArmPivot.rotation.set(-0.45 + stride * 0.35, 0, -0.35);
+        avatarObj.rightArmPivot.rotation.set(-2.35, 0, 0.42 + Math.sin(elapsed * 11) * 0.28);
+        avatarObj.rightElbowPivot.rotation.set(0, 0, Math.sin(elapsed * 11) * 0.35);
+    } else if (activeEmote === 'rom_orbit_rec') {
+        // پارمیس (۱۶۰) وسط ایستاده و سرش رو کمی بالا گرفته و با ذوق چرخیدن مهدی رو می‌بینه!
+        const sway = Math.sin(elapsed * 3.4) * 0.06;
+        avatarObj.bodyRoot.rotation.z = sway;
+        avatarObj.headPivot.rotation.set(-0.08, 0, -sway * 1.4);
+        avatarObj.leftArmPivot.rotation.set(-1.18, 0.32, 0.34);
+        avatarObj.leftElbowPivot.rotation.set(-1.12, 0, 0.42);
+        avatarObj.rightArmPivot.rotation.set(-1.18, -0.32, -0.34);
+        avatarObj.rightElbowPivot.rotation.set(-1.12, 0, -0.42);
+    } else if (activeEmote === 'rom_rose_att') {
+        // مهدی (۱۸۶) با تعظیم ظریف، گل رز سه‌بعدی رو دقیقاً در ارتفاع دید پارمیس (۱۶۰) تقدیم می‌کنه!
+        const k = Number(stateObj.romanceProg || 0);
+        const bow = k < 0.20 ? smoothstep(k / 0.20) : 1.0;
+        avatarObj.bodyRoot.rotation.x = 0.14 * bow;
+        avatarObj.headPivot.rotation.set(0.08 * bow, 0, 0);
+        avatarObj.rightArmPivot.rotation.set(-1.05 * bow, 0, -0.24);
+        avatarObj.rightElbowPivot.rotation.set(-0.20 * bow, 0, -0.14);
+        avatarObj.leftArmPivot.rotation.set(0.28 * bow, 0, -0.22);
+        avatarObj.leftElbowPivot.rotation.set(-0.58 * bow, 0, 0.48);
+    } else if (activeEmote === 'rom_rose_rec') {
+        // پارمیس (۱۶۰) ذوق می‌کنه: پرش خوشحالی + نگاه به سمت مهدی و گل!
+        const k = Number(stateObj.romanceProg || 0);
+        const hop = (k > 0.14 && k < 0.42) ? Math.sin(((k - 0.14) / 0.28) * Math.PI) * 0.18 : 0;
+        avatarObj.bodyRoot.position.y = hop;
+        avatarObj.headPivot.rotation.set(-0.10, 0, Math.sin(elapsed * 5) * 0.08);
+        avatarObj.leftArmPivot.rotation.set(-1.55, 0.36, 0.34);
+        avatarObj.leftElbowPivot.rotation.set(-1.38, 0, 0.46);
+        avatarObj.rightArmPivot.rotation.set(-1.55, -0.36, -0.34);
+        avatarObj.rightElbowPivot.rotation.set(-1.38, 0, -0.46);
+    } else if (activeEmote === 'rom_forehead_att') {
+        // بوس پیشونی ۱۰۰٪ طبیعی با قد واقعی ۱۸۶ و ۱۶۰: مهدی فقط نرم خم میشه و دقیقاً پیشونی پارمیس رو می‌بوسه!
+        const k = Number(stateObj.romanceProg || 0);
+        const lean = k < 0.22 ? smoothstep(k / 0.22) : (k > 0.82 ? 1 - smoothstep((k - 0.82) / 0.18) : 1.0);
+        avatarObj.bodyRoot.rotation.x = 0.11 * lean;
+        avatarObj.headPivot.rotation.set(0.20 * lean, 0, 0);
+        avatarObj.leftArmPivot.rotation.set(-1.12 * lean, 0, 0.06);
+        avatarObj.leftElbowPivot.rotation.set(-0.38, 0, 0.06);
+        avatarObj.rightArmPivot.rotation.set(-1.12 * lean, 0, -0.06);
+        avatarObj.rightElbowPivot.rotation.set(-0.38, 0, -0.06);
+    } else if (activeEmote === 'rom_forehead_rec') {
+        // پارمیس کاملاً ایستاده و راحت (بدون نیاز به خم شدن!) چشم‌هاش رو می‌بنده و پیشونیش زیر لب مهدیه!
+        const sway = Math.sin(elapsed * 2.2) * 0.025;
+        avatarObj.bodyRoot.rotation.x = 0.04;
+        avatarObj.bodyRoot.rotation.z = sway;
+        avatarObj.headPivot.rotation.set(-0.10, 0, 0);
+        avatarObj.leftArmPivot.rotation.set(-0.88, 0.24, 0.20);
+        avatarObj.leftElbowPivot.rotation.set(-0.80, 0, 0.32);
+        avatarObj.rightArmPivot.rotation.set(-0.88, -0.24, -0.20);
+        avatarObj.rightElbowPivot.rotation.set(-0.80, 0, -0.32);
+    } else if (activeEmote === 'rom_pat_att') {
+        // ناز کردن سر بدون هیچ تداخلی با صورت: دست راست مهدی کاملاً از بیرون میاد بالا و نرم روی بالای سر پارمیس می‌کشه!
+        const stroke = Math.sin(elapsed * 7.2);
+        avatarObj.bodyRoot.rotation.set(0.04, 0, 0);
+        avatarObj.headPivot.rotation.set(0.12, 0.25, -0.05);
+        avatarObj.rightArmPivot.scale.set(1, 1.08, 1);
+        avatarObj.rightArmPivot.rotation.set(-2.58 + stroke * 0.06, 0, 0.20 + stroke * 0.06);
+        avatarObj.rightElbowPivot.rotation.set(0.20 - stroke * 0.08, 0, 0.10);
+        avatarObj.leftArmPivot.rotation.set(-0.14, 0, -0.12);
+    } else if (activeEmote === 'rom_pat_rec') {
+        // پارمیس کاملاً ایستاده و راحت، سرش رو زیر نوازش دست مهدی کج می‌کنه و لبخند می‌زنه
+        const tilt = Math.sin(elapsed * 7.2) * 0.05;
+        avatarObj.bodyRoot.rotation.z = 0.03;
+        avatarObj.headPivot.rotation.set(0.06, 0.16, -0.12 + tilt);
+        avatarObj.leftArmPivot.rotation.set(-0.50, 0.22, 0.18);
+        avatarObj.leftElbowPivot.rotation.set(-0.60, 0, 0.26);
+        avatarObj.rightArmPivot.rotation.set(-0.50, -0.22, -0.18);
+        avatarObj.rightElbowPivot.rotation.set(-0.60, 0, -0.26);
+    } else if (activeEmote === 'rom_spin_att') {
+        // مهدی (۱۸۶) خیلی راحت و محکم پارمیس (۱۶۰) رو بلند می‌کنه تو هوا و می‌چرخونه!
+        avatarObj.bodyRoot.rotation.x = -0.09;
+        avatarObj.headPivot.rotation.set(-0.06, 0.10, -0.06);
+        avatarObj.leftArmPivot.rotation.set(-1.32, 0, 0.14);
+        avatarObj.leftElbowPivot.rotation.set(-0.44, 0, 0.32);
+        avatarObj.rightArmPivot.rotation.set(-1.32, 0, -0.14);
+        avatarObj.rightElbowPivot.rotation.set(-0.44, 0, -0.32);
+    } else if (activeEmote === 'rom_spin_rec') {
+        // پارمیس (۱۶۰) بالاتر از زمین معلقه، دست‌ها دور گردن مهدی و پاهاش با ذوق تو هوا تکون می‌خورن!
+        const kick = Math.sin(elapsed * 12) * 0.26;
+        avatarObj.bodyRoot.rotation.x = 0.06;
+        avatarObj.headPivot.rotation.set(0.10, -0.08, Math.sin(elapsed * 6) * 0.08);
+        avatarObj.leftArmPivot.rotation.set(-1.12, 0, 0.18);
+        avatarObj.leftElbowPivot.rotation.set(-0.42, 0, 0.28);
+        avatarObj.rightArmPivot.rotation.set(-1.12, 0, -0.18);
+        avatarObj.rightElbowPivot.rotation.set(-0.42, 0, -0.28);
+        avatarObj.leftLegPivot.rotation.x = 0.22 + kick;
+        avatarObj.rightLegPivot.rotation.x = 0.22 - kick;
+        if (avatarObj.leftKneePivot) avatarObj.leftKneePivot.rotation.x = 0.66 + Math.abs(kick) * 0.35;
+        if (avatarObj.rightKneePivot) avatarObj.rightKneePivot.rotation.x = 0.66 + Math.abs(kick) * 0.35;
     } else if (stateObj.sitting) {
-        avatarObj.leftLegPivot.rotation.x = -1.42;
-        avatarObj.rightLegPivot.rotation.x = -1.42;
-        avatarObj.leftArmPivot.rotation.x = -0.32;
-        avatarObj.leftElbowPivot.rotation.x = -0.35;
-        avatarObj.rightArmPivot.rotation.x = -0.32;
-        avatarObj.rightElbowPivot.rotation.x = -0.35;
+        // نشستن واقعی روی نیمکت: ران‌ها دقیقاً روی چوب نیمکت + ساق پاها عمودی و آویزون از لبه جلو (صفر تداخل!)
+        const legSway = Math.sin(elapsed * 1.9 + (isPartner ? 1.2 : 0)) * 0.05;
+        avatarObj.leftLegPivot.rotation.x = -1.52;
+        avatarObj.rightLegPivot.rotation.x = -1.52;
+        if (avatarObj.leftKneePivot) avatarObj.leftKneePivot.rotation.x = 1.48 + legSway;
+        if (avatarObj.rightKneePivot) avatarObj.rightKneePivot.rotation.x = 1.48 - legSway;
+        avatarObj.leftArmPivot.rotation.set(-0.32, 0, -0.10);
+        avatarObj.leftElbowPivot.rotation.x = -0.42;
+        avatarObj.rightArmPivot.rotation.set(-0.32, 0, 0.10);
+        avatarObj.rightElbowPivot.rotation.x = -0.42;
         avatarObj.headPivot.rotation.x = -0.14 + Math.sin(elapsed * 1.4) * 0.04;
     } else if (stateObj.moving) {
         const stride = Math.sin(elapsed * 10);
-        avatarObj.leftLegPivot.rotation.x = stride * 0.58;
-        avatarObj.rightLegPivot.rotation.x = -stride * 0.58;
+        avatarObj.leftLegPivot.rotation.x = stride * 0.56;
+        avatarObj.rightLegPivot.rotation.x = -stride * 0.56;
+        if (avatarObj.leftKneePivot) avatarObj.leftKneePivot.rotation.x = Math.max(0, -stride * 0.48);
+        if (avatarObj.rightKneePivot) avatarObj.rightKneePivot.rotation.x = Math.max(0, stride * 0.48);
         avatarObj.leftArmPivot.rotation.x = -stride * 0.42;
         avatarObj.leftElbowPivot.rotation.x = -0.22;
         avatarObj.rightArmPivot.rotation.x = stride * 0.42;
@@ -2827,11 +4111,13 @@ function animateAvatar(avatarObj, stateObj, elapsed, isPartner) {
     if (stateObj.holdingHands && !activeEmote && !stateObj.sitting) {
         const gentleSwing = stateObj.moving ? Math.sin(elapsed * 10) * 0.16 : Math.sin(elapsed * 2.2) * 0.03;
         if (avatarObj.roleName === 'مهدی') {
-            avatarObj.rightArmPivot.rotation.set(-0.18 + gentleSwing, 0, 0.24);
-            avatarObj.rightElbowPivot.rotation.set(-0.22, 0, -0.12);
+            // مهدی (۱۸۶) دست راستش رو نرم و کمی پایین‌تر میاره تا دقیقاً تو دست پارمیس (۱۶۰) قفل شه
+            avatarObj.rightArmPivot.rotation.set(-0.20 + gentleSwing, 0, 0.22);
+            avatarObj.rightElbowPivot.rotation.set(-0.08, 0, -0.08);
         } else {
-            avatarObj.leftArmPivot.rotation.set(-0.18 + gentleSwing, 0, -0.24);
-            avatarObj.leftElbowPivot.rotation.set(-0.22, 0, 0.12);
+            // پارمیس (۱۶۰) دست چپش رو کمی بالاتر میاره تا دقیقاً هم‌سطح دست مهدی بشه
+            avatarObj.leftArmPivot.rotation.set(-0.34 + gentleSwing, 0, -0.26);
+            avatarObj.leftElbowPivot.rotation.set(-0.38, 0, 0.16);
         }
     }
 }
@@ -2839,7 +4125,7 @@ function animateAvatar(avatarObj, stateObj, elapsed, isPartner) {
 function projectTagToScreen(avatarObj, tagId) {
     const el = document.getElementById(tagId);
     if (!el || !avatarObj || !camera) return;
-    const pos = new THREE.Vector3(avatarObj.root.position.x, avatarObj.root.position.y + 2.04, avatarObj.root.position.z);
+    const pos = new THREE.Vector3(avatarObj.root.position.x, avatarObj.root.position.y + 2.06 * (avatarObj.heightScale || 1), avatarObj.root.position.z);
     pos.project(camera);
     if (pos.z > 1) {
         el.style.display = 'none';
@@ -2860,6 +4146,8 @@ function updateContextualActions() {
     const distPartner = getDistanceToPartner();
     document.getElementById('btnHug')?.classList.toggle('near-glow', distPartner < 3.4);
     document.getElementById('btnKiss')?.classList.toggle('near-glow', distPartner < 3.4);
+    document.getElementById('btnTease')?.classList.toggle('near-glow', distPartner < 3.8);
+    document.getElementById('btnRomance')?.classList.toggle('near-glow', distPartner < 4.0);
 
     const t = vwConfig.texts || DEFAULT_VW_TEXTS;
     const isOnTerrace = myState.z < -13.0;
@@ -2870,7 +4158,7 @@ function updateContextualActions() {
         hudLanternBtn.style.display = isOnTerrace ? 'inline-flex' : 'none';
     }
 
-    if (isOnTerrace && !lanternCeremony && !coupleAnim) {
+    if (isOnTerrace && !lanternCeremony && !coupleAnim && !teaseAnim && !romanceAnim) {
         actions.push({
             key: 'terrace_lantern',
             cls: 'gold',
@@ -2898,6 +4186,16 @@ function updateContextualActions() {
             cls: 'white',
             html: `<i class="fa-solid fa-book-open"></i><span>${escapeHtml(t.memoriesTitle || 'دفترچه خاطرات موزه')}</span>`,
             onClick: 'openWorldMemoriesModal()'
+        });
+    }
+
+    const distDoor = Math.hypot(myState.x - 0, myState.z - WALL_DOOR_Z);
+    if (distDoor < 3.3 && !romanceAnim && !teaseAnim && !coupleAnim) {
+        actions.push({
+            key: 'world_door',
+            cls: 'gold',
+            html: `<i class="fa-solid fa-door-closed"></i><span>${escapeHtml(t.doorTitle || 'به زودی باز میشه...')}</span>`,
+            onClick: 'interactWithWorldDoor()'
         });
     }
 
@@ -2943,9 +4241,13 @@ function animateLoop() {
     const elapsed = clock.elapsedTime;
     const nowPerf = performance.now();
 
-    // ۱. اجرای مراسم فانوس آرزو، انیمیشن بغل/بوس، یا کنترل عادی حرکت
+    // ۱. اجرای مراسم فانوس آرزو، کتک‌کاری پارمیس، بغل/بوس، یا کنترل عادی حرکت
     if (lanternCeremony) {
         updateLanternCeremony(nowPerf);
+    } else if (romanceAnim) {
+        updateRomanceAnim(nowPerf);
+    } else if (teaseAnim) {
+        updateTeaseAnim(nowPerf);
     } else if (coupleAnim) {
         updateChoreographedInteraction(nowPerf);
     } else {
@@ -2961,6 +4263,25 @@ function animateLoop() {
 
         if (mag > 0.08) {
             if (myState.sitting) myState.sitting = false;
+
+            // در حالت دست‌دردست: هر کسی جوی‌استیکش رو تکون بده بلافاصله لیدر میشه و نفر دوم دقیقاً کنار دستش میاد!
+            if (myState.holdingHands && !myState.isLeader) {
+                const nextSeq = Date.now();
+                myState.isLeader = true;
+                myState.handLeaderSeq = nextSeq;
+                partnerState.isLeader = false;
+                partnerState.handLeaderSeq = nextSeq;
+                broadcastEvent('hold_hands_sync', {
+                    active: true,
+                    leader: currentUser,
+                    seq: nextSeq,
+                    silent: true,
+                    x: myState.x,
+                    z: myState.z,
+                    rotY: myState.rotY
+                });
+            }
+
             const nx = inX / Math.max(1, mag);
             const ny = inY / Math.max(1, mag);
 
@@ -2972,17 +4293,14 @@ function animateLoop() {
             const moveX = (rightX * nx + forwardX * (-ny)) * speed * dt;
             const moveZ = (rightZ * nx + forwardZ * (-ny)) * speed * dt;
 
-            const clamped = clampWorldPosition(myState.x + moveX, myState.z + moveZ, { checkPartner: true });
+            const clamped = clampWorldPosition(myState.x + moveX, myState.z + moveZ, { checkPartner: !myState.holdingHands });
             myState.x = clamped.x;
             myState.z = clamped.z;
             myState.rotY = lerpAngle(myState.rotY, Math.atan2(moveX, moveZ), Math.min(1, dt * 16));
             myState.moving = true;
 
-            if (myState.holdingHands && myState.isLeader && !partnerState.online) {
-                const sideSign = currentUser === 'مهدی' ? 1 : -1;
-                const sideX = Math.cos(myState.rotY) * 0.72 * sideSign;
-                const sideZ = -Math.sin(myState.rotY) * 0.72 * sideSign;
-                const pClamped = clampWorldPosition(myState.x + sideX, myState.z + sideZ, { checkPartner: false });
+            if (myState.holdingHands && myState.isLeader) {
+                const pClamped = computeHandPartnerPos(myState.x, myState.z, myState.rotY, currentUser);
                 partnerState.targetX = pClamped.x;
                 partnerState.targetZ = pClamped.z;
                 partnerState.targetRotY = myState.rotY;
@@ -2990,30 +4308,37 @@ function animateLoop() {
             }
             broadcastMyAvatarState(false);
         } else {
-            if (myState.moving) {
+            if (myState.moving && (!myState.holdingHands || myState.isLeader)) {
                 myState.moving = false;
                 broadcastMyAvatarState(true);
             }
-            if (!partnerState.online) partnerState.moving = false;
+            if (myState.holdingHands && myState.isLeader) {
+                const pClamped = computeHandPartnerPos(myState.x, myState.z, myState.rotY, currentUser);
+                partnerState.targetX = pClamped.x;
+                partnerState.targetZ = pClamped.z;
+                partnerState.targetRotY = myState.rotY;
+                partnerState.moving = false;
+            } else if (!partnerState.online) {
+                partnerState.moving = false;
+            }
         }
 
+        // اگر الان نفر دوم (فالوور) هستم، نرم و چسبیده کنار دست لیدر حرکت کن!
         if (myState.holdingHands && !myState.isLeader && partnerState.online) {
-            const sideSign = currentUser === 'مهدی' ? -1 : 1;
-            const sideX = Math.cos(partnerState.rotY) * 0.72 * sideSign;
-            const sideZ = -Math.sin(partnerState.rotY) * 0.72 * sideSign;
-            const desired = clampWorldPosition(partnerState.x + sideX, partnerState.z + sideZ, { checkPartner: false });
-            myState.x += (desired.x - myState.x) * Math.min(1, dt * 8);
-            myState.z += (desired.z - myState.z) * Math.min(1, dt * 8);
-            myState.rotY = lerpAngle(myState.rotY, partnerState.rotY, Math.min(1, dt * 12));
+            const desired = computeHandPartnerPos(partnerState.x, partnerState.z, partnerState.rotY, partnerName);
+            myState.x += (desired.x - myState.x) * Math.min(1, dt * 14);
+            myState.z += (desired.z - myState.z) * Math.min(1, dt * 14);
+            myState.rotY = lerpAngle(myState.rotY, partnerState.rotY, Math.min(1, dt * 16));
             myState.moving = partnerState.moving;
         }
     }
 
-    // ۲. هموارسازی حرکت آواتار پارتنر + اطمینان از عدم برخورد
-    if ((!coupleAnim && !lanternCeremony) || partnerState.online) {
-        partnerState.x += (partnerState.targetX - partnerState.x) * Math.min(1, dt * 9);
-        partnerState.z += (partnerState.targetZ - partnerState.z) * Math.min(1, dt * 9);
-        partnerState.rotY = lerpAngle(partnerState.rotY, partnerState.targetRotY, Math.min(1, dt * 10));
+    // ۲. هموارسازی حرکت آواتار پارتنر (سریع‌تر در حالت دست‌دردست تا هیچ فاصله‌ای نیفته!)
+    if (!teaseAnim && !romanceAnim && ((!coupleAnim && !lanternCeremony) || partnerState.online)) {
+        const lerpRate = myState.holdingHands ? 15 : 9;
+        partnerState.x += (partnerState.targetX - partnerState.x) * Math.min(1, dt * lerpRate);
+        partnerState.z += (partnerState.targetZ - partnerState.z) * Math.min(1, dt * lerpRate);
+        partnerState.rotY = lerpAngle(partnerState.rotY, partnerState.targetRotY, Math.min(1, dt * (lerpRate + 2)));
     }
 
     if (partnerState.online && Date.now() - partnerState.lastSeenMs > 9500) {
@@ -3107,14 +4432,22 @@ function animateLoop() {
     const bgB = 0.97 * (1 - terraceBlend) + 0.16 * terraceBlend;
     scene.background.setRGB(bgR, bgG, bgB);
     scene.fog.color.setRGB(bgR, bgG, bgB);
-    hemiLight.intensity = 0.72 * (1 - terraceBlend) + 0.48 * terraceBlend;
+    hemiLight.intensity = 0.66 * (1 - terraceBlend) + 0.48 * terraceBlend;
     dirLight.intensity = 0.48 * (1 - terraceBlend) + 0.22 * terraceBlend;
 
     // ۶. دوربین سوم‌شخص نرم + امکان نگاه کردن کامل به آسمان، ماه و فانوس‌ها در تراس!
-    const activeDist = lanternCeremony ? 3.9 : (coupleAnim ? Math.min(camDistance, 3.4) : camDistance);
-    const lookX = lanternCeremony ? lanternCeremony.baseX : (coupleAnim ? coupleAnim.midX : myState.x);
-    const lookZ = lanternCeremony ? (lanternCeremony.baseZ - 0.25) : (coupleAnim ? coupleAnim.midZ : myState.z);
-    const baseLookY = lanternCeremony ? 1.55 : (myState.sitting ? 1.22 : 1.48);
+    const activeDist = lanternCeremony
+        ? 3.9
+        : (romanceAnim
+            ? (romanceAnim.moveType === 'orbit_around' ? Math.max(4.4, Math.min(camDistance, 5.2)) : Math.min(camDistance, 3.5))
+            : (teaseAnim ? Math.min(camDistance, 3.6) : (coupleAnim ? Math.min(camDistance, 3.4) : camDistance)));
+    const lookX = lanternCeremony
+        ? lanternCeremony.baseX
+        : (romanceAnim ? (romanceAnim.moveType === 'orbit_around' ? romanceAnim.centerX : romanceAnim.midX) : (teaseAnim ? teaseAnim.midX : (coupleAnim ? coupleAnim.midX : myState.x)));
+    const lookZ = lanternCeremony
+        ? (lanternCeremony.baseZ - 0.25)
+        : (romanceAnim ? (romanceAnim.moveType === 'orbit_around' ? romanceAnim.centerZ : romanceAnim.midZ) : (teaseAnim ? teaseAnim.midZ : (coupleAnim ? coupleAnim.midZ : myState.z)));
+    const baseLookY = lanternCeremony ? 1.55 : (myState.sitting ? (currentUser === 'مهدی' ? 1.34 : 1.24) : (1.48 * getAvatarHeightScale(currentUser)));
 
     // وقتی کاربر دوربین را پایین می‌آورد (camPitch < 0) تا به آسمان نگاه کند، زاویه دید به نرمی رو به آسمان و ماه بالا می‌رود
     const skyUpBoost = camPitch < 0 ? (-camPitch * 6.2) : 0;
@@ -3135,9 +4468,16 @@ function animateLoop() {
     }
 
     camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * 8));
+    if (nowPerf < camShakeUntil) {
+        const shakeRemain = Math.max(0, (camShakeUntil - nowPerf) / 220);
+        const amp = camShakeIntensity * Math.min(1, shakeRemain);
+        camera.position.x += (Math.random() - 0.5) * amp * 2;
+        camera.position.y += (Math.random() - 0.5) * amp * 1.5;
+    } else {
+        camShakeIntensity = 0;
+    }
     camera.lookAt(targetLook);
 
-    renderWallMirrorPass();
     renderer.render(scene, camera);
 
     projectTagToScreen(myAvatar, 'myAvatarTag');

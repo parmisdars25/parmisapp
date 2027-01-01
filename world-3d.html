@@ -126,7 +126,67 @@
 </div>
 
 <!-- پنل اکشن‌های عاشقانه و حباب چت در پایین صفحه -->
+<!-- دکمه شناور توقف «دورت بگردم» (برای پارمیس تا هر وقت خواست متوقفش کنه + دکمه جایگزین برای مهدی) -->
+<div id="orbitStopBanner" class="orbit-stop-banner" aria-hidden="true">
+    <button type="button" id="btnStopOrbit" class="orbit-stop-btn" onclick="stopOrbitRomanceAction()">
+        <i class="fa-solid fa-hand"></i>
+        <span id="orbitStopBtnLabel">بسه دیگه! سرم گیج رفت 😂</span>
+    </button>
+</div>
+
 <div class="world-hud-bottom">
+    <!-- منوی جمع‌وجور دلبری و حرکت‌های عاشقانه (فقط برای مهدی — ۶ حرکت) -->
+    <div id="romancePopover" class="romance-popover" aria-hidden="true">
+        <button type="button" class="romance-opt-btn" onclick="triggerMahdiRomance('kneel_kiss')">
+            <i class="fa-solid fa-ring"></i>
+            <span id="romKneelLabel">زانو و بوس دست</span>
+        </button>
+        <button type="button" class="romance-opt-btn gold" onclick="triggerMahdiRomance('orbit_around')">
+            <i class="fa-solid fa-arrows-spin"></i>
+            <span id="romOrbitLabel">دورت بگردم</span>
+        </button>
+        <button type="button" class="romance-opt-btn" onclick="triggerMahdiRomance('give_rose')">
+            <i class="fa-solid fa-fan"></i>
+            <span id="romRoseLabel">تقدیم گل رز</span>
+        </button>
+        <button type="button" class="romance-opt-btn" onclick="triggerMahdiRomance('forehead_kiss')">
+            <i class="fa-solid fa-face-kiss-beam"></i>
+            <span id="romForeheadLabel">بوس پیشونی</span>
+        </button>
+        <button type="button" class="romance-opt-btn" onclick="triggerMahdiRomance('head_pat')">
+            <i class="fa-solid fa-hand-holding-heart"></i>
+            <span id="romPatLabel">ناز کردن</span>
+        </button>
+        <button type="button" class="romance-opt-btn gold" onclick="triggerMahdiRomance('spin_hug')">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span id="romSpinLabel">بغل و چرخوندن</span>
+        </button>
+    </div>
+
+    <!-- منوی جمع‌وجور کتک‌کاری و شوخی‌ها (فقط برای پارمیس) -->
+    <div id="teasePopover" class="tease-popover" aria-hidden="true">
+        <button type="button" class="tease-opt-btn" onclick="triggerParmisTease('bite')">
+            <i class="fa-solid fa-teeth-open"></i>
+            <span id="teaseBiteLabel">گاز گرفتن</span>
+        </button>
+        <button type="button" class="tease-opt-btn" onclick="triggerParmisTease('slap')">
+            <i class="fa-solid fa-hand-back-fist"></i>
+            <span id="teaseSlapLabel">زدن تو صورت</span>
+        </button>
+        <button type="button" class="tease-opt-btn" onclick="triggerParmisTease('beat')">
+            <i class="fa-solid fa-burst"></i>
+            <span id="teaseBeatLabel">کتک زدن</span>
+        </button>
+        <button type="button" class="tease-opt-btn" onclick="triggerParmisTease('pinch')">
+            <i class="fa-solid fa-hand-sparkles"></i>
+            <span id="teasePinchLabel">بشگون گرفتن</span>
+        </button>
+        <button type="button" class="tease-opt-btn danger" onclick="triggerParmisTease('knife')">
+            <i class="fa-solid fa-utensils"></i>
+            <span id="teaseKnifeLabel">تهدید با چاقو</span>
+        </button>
+    </div>
+
     <div class="emote-dock">
         <button type="button" id="btnHug" class="emote-btn highlight-hug" onclick="triggerHugAction()" title="بغل کردن">
             <i class="fa-solid fa-hands-holding emote-ic"></i>
@@ -139,6 +199,14 @@
         <button type="button" id="btnKiss" class="emote-btn" onclick="triggerKissAction()" title="بوس کردن">
             <i class="fa-solid fa-heart emote-ic"></i>
             <small id="kissBtnLabel">بوس</small>
+        </button>
+        <button type="button" id="btnTease" class="emote-btn highlight-tease" style="display: none;" onclick="toggleTeasePopover()" title="کتک‌کاری">
+            <i class="fa-solid fa-hand-fist emote-ic"></i>
+            <small id="teaseBtnLabel">کتک‌کاری</small>
+        </button>
+        <button type="button" id="btnRomance" class="emote-btn highlight-romance" style="display: none;" onclick="toggleRomancePopover()" title="دلبری">
+            <i class="fa-solid fa-wand-sparkles emote-ic"></i>
+            <small id="romanceBtnLabel">دلبری</small>
         </button>
         <button type="button" class="emote-btn" onclick="triggerEmoteAction('dance')" title="رقص">
             <i class="fa-solid fa-music emote-ic"></i>

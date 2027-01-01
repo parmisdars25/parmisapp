@@ -1338,10 +1338,16 @@
                         <input type="text" id="adminVwLanternToastInp" class="admin-input" placeholder="فانوس آرزومون با هم رفت تو آسمون" autocomplete="off">
                     </div>
 
-                    <div class="admin-sub-divider">آینه دیواری، نیمکت تراس و پیام افقی کردن گوشی</div>
-                    <div class="admin-field">
-                        <label>نوشته پلاک زیر آینه دیواری:</label>
-                        <input type="text" id="adminVwMirrorTitleInp" class="admin-input" placeholder="آینه خاطرات ما" autocomplete="off">
+                    <div class="admin-sub-divider">درِ دنیای جدید موزه، نیمکت تراس و پیام افقی کردن گوشی</div>
+                    <div class="admin-two-col">
+                        <div class="admin-field">
+                            <label>نوشته پلاک روی درِ موزه:</label>
+                            <input type="text" id="adminVwDoorTitleInp" class="admin-input" placeholder="به زودی باز میشه..." autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>پیام هنگام کلیک یا نزدیک شدن به در:</label>
+                            <input type="text" id="adminVwDoorLockedInp" class="admin-input" placeholder="پشت این در یه دنیای بزرگ‌تر در حال ساخته... به زودی باز میشه ✨" autocomplete="off">
+                        </div>
                     </div>
                     <div class="admin-field">
                         <label>پیام صفحه افقی کردن گوشی در موبایل:</label>
@@ -1360,6 +1366,138 @@
                     <div class="admin-field">
                         <label>متن راهنمای بالای صفحه (چرخوندن دوربین):</label>
                         <input type="text" id="adminVwCameraHintInp" class="admin-input" placeholder="برای چرخوندن دوربین صفحه رو بکش • برای دیدن تابلوها روشون بزن" autocomplete="off">
+                    </div>
+
+                    <div class="admin-sub-divider">بخش کتک‌کاری و شوخی‌های پارمیس (فقط برای پارمیس)</div>
+                    <div class="admin-field">
+                        <label>متن دکمه اصلی کتک‌کاری در نوار پایین:</label>
+                        <input type="text" id="adminVwBtnTeaseInp" class="admin-input" placeholder="کتک‌کاری" autocomplete="off">
+                    </div>
+                    <div class="admin-two-col">
+                        <div class="admin-field">
+                            <label>عنوان دکمه گاز گرفتن:</label>
+                            <input type="text" id="adminVwTeaseBiteLblInp" class="admin-input" placeholder="گاز گرفتن" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>واکنش مهدی موقع گاز گرفتن:</label>
+                            <input type="text" id="adminVwTeaseBiteReactInp" class="admin-input" placeholder="آیییی چرا گاز می‌گیری خب!" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="admin-two-col">
+                        <div class="admin-field">
+                            <label>عنوان دکمه زدن تو صورت:</label>
+                            <input type="text" id="adminVwTeaseSlapLblInp" class="admin-input" placeholder="زدن تو صورت" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>واکنش مهدی موقع سیلی:</label>
+                            <input type="text" id="adminVwTeaseSlapReactInp" class="admin-input" placeholder="آیییی صورتم! دردم اومد خب!" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="admin-two-col">
+                        <div class="admin-field">
+                            <label>عنوان دکمه کتک زدن:</label>
+                            <input type="text" id="adminVwTeaseBeatLblInp" class="admin-input" placeholder="کتک زدن" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>واکنش مهدی موقع کتک خوردن:</label>
+                            <input type="text" id="adminVwTeaseBeatReactInp" class="admin-input" placeholder="باشه غلط کردم دیگه نزن!" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="admin-two-col">
+                        <div class="admin-field">
+                            <label>عنوان دکمه بشگون گرفتن:</label>
+                            <input type="text" id="adminVwTeasePinchLblInp" class="admin-input" placeholder="بشگون گرفتن" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>واکنش مهدی موقع بشگون:</label>
+                            <input type="text" id="adminVwTeasePinchReactInp" class="admin-input" placeholder="آخ! بشگون نگیر دردم گرفت!" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="admin-two-col">
+                        <div class="admin-field">
+                            <label>عنوان دکمه تهدید با چاقو:</label>
+                            <input type="text" id="adminVwTeaseKnifeLblInp" class="admin-input" placeholder="تهدید با چاقو" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>واکنش مهدی موقع تهدید چاقو:</label>
+                            <input type="text" id="adminVwTeaseKnifeReactInp" class="admin-input" placeholder="دست‌ها بالاست! تسلیمم نکش منو!" autocomplete="off">
+                        </div>
+                    </div>
+
+                    <div class="admin-sub-divider">بخش دلبری و حرکت‌های اختصاصی مهدی (فقط برای مهدی)</div>
+                    <div class="admin-two-col">
+                        <div class="admin-field">
+                            <label>متن دکمه اصلی دلبری در نوار پایین:</label>
+                            <input type="text" id="adminVwBtnRomanceInp" class="admin-input" placeholder="دلبری" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>متن دکمه توقف «دورت بگردم» برای پارمیس:</label>
+                            <input type="text" id="adminVwOrbitStopBtnInp" class="admin-input" placeholder="بسه دیگه! سرم گیج رفت 😂" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="admin-two-col">
+                        <div class="admin-field">
+                            <label>عنوان دکمه زانو و بوس دست:</label>
+                            <input type="text" id="adminVwRomKneelLblInp" class="admin-input" placeholder="زانو و بوس دست" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>واکنش پارمیس موقع بوس دست:</label>
+                            <input type="text" id="adminVwRomKneelReactInp" class="admin-input" placeholder="وای مهدی خجالتم دادی!" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="admin-two-col">
+                        <div class="admin-field">
+                            <label>عنوان دکمه دورت بگردم:</label>
+                            <input type="text" id="adminVwRomOrbitLblInp" class="admin-input" placeholder="دورت بگردم" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>حرف مهدی موقع چرخیدن دور پارمیس:</label>
+                            <input type="text" id="adminVwRomOrbitMahdiInp" class="admin-input" placeholder="دورت بگردم الهی!" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="admin-field">
+                        <label>واکنش پارمیس بعد از متوقف کردن «دورت بگردم»:</label>
+                        <input type="text" id="adminVwRomOrbitReactInp" class="admin-input" placeholder="وای سرم گیج رفت دیوونه! بسه دیگه 😂" autocomplete="off">
+                    </div>
+                    <div class="admin-two-col">
+                        <div class="admin-field">
+                            <label>عنوان دکمه تقدیم گل رز:</label>
+                            <input type="text" id="adminVwRomRoseLblInp" class="admin-input" placeholder="تقدیم گل رز" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>واکنش پارمیس موقع گرفتن گل رز:</label>
+                            <input type="text" id="adminVwRomRoseReactInp" class="admin-input" placeholder="وای مرسی قشنگم! چه گلی!" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="admin-two-col">
+                        <div class="admin-field">
+                            <label>عنوان دکمه بوس پیشونی:</label>
+                            <input type="text" id="adminVwRomForeheadLblInp" class="admin-input" placeholder="بوس پیشونی" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>واکنش پارمیس موقع بوس پیشونی:</label>
+                            <input type="text" id="adminVwRomForeheadReactInp" class="admin-input" placeholder="آروم شدم کنارت..." autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="admin-two-col">
+                        <div class="admin-field">
+                            <label>عنوان دکمه ناز کردن سر:</label>
+                            <input type="text" id="adminVwRomPatLblInp" class="admin-input" placeholder="ناز کردن" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>واکنش پارمیس موقع ناز کردن سر:</label>
+                            <input type="text" id="adminVwRomPatReactInp" class="admin-input" placeholder="آخیش... چقدر حس خوبیه" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="admin-two-col">
+                        <div class="admin-field">
+                            <label>عنوان دکمه بغل و چرخوندن تو هوا:</label>
+                            <input type="text" id="adminVwRomSpinLblInp" class="admin-input" placeholder="بغل و چرخوندن" autocomplete="off">
+                        </div>
+                        <div class="admin-field">
+                            <label>واکنش پارمیس موقع چرخیدن تو هوا:</label>
+                            <input type="text" id="adminVwRomSpinReactInp" class="admin-input" placeholder="واااای مهدی منو بذار زمین! 😂" autocomplete="off">
+                        </div>
                     </div>
 
                     <button type="button" class="admin-primary-btn gold-btn" onclick="adminSaveVirtualWorldSettings()">

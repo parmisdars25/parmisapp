@@ -1133,3 +1133,220 @@ html, body {
         font-size: 15px;
     }
 }
+/* ==================== استایل‌های پچ ۲۵.۶: منوی جمع‌وجور کتک‌کاری پارمیس ==================== */
+.emote-btn.highlight-tease.open-state {
+    background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+    color: #ffffff;
+    box-shadow: 0 6px 16px rgba(225, 29, 72, 0.34);
+}
+.emote-btn.highlight-tease.open-state .emote-ic,
+.emote-btn.highlight-tease.open-state small {
+    color: #ffffff;
+}
+
+.tease-popover {
+    display: none;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+    padding: 6px;
+    border-radius: 18px;
+    background: rgba(15, 23, 42, 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(251, 113, 133, 0.35);
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.42);
+    animation: bubblePop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tease-popover.active {
+    display: grid;
+}
+
+.tease-opt-btn {
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+    border-radius: 13px;
+    padding: 7px 4px;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.tease-opt-btn i {
+    font-size: 13.5px;
+    color: #fda4af;
+}
+
+.tease-opt-btn span {
+    font-size: 9.5px;
+    font-weight: 800;
+    line-height: 1.25;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.tease-opt-btn.danger i {
+    color: #fbbf24;
+}
+
+.tease-opt-btn:active {
+    transform: scale(0.93);
+    background: rgba(244, 63, 94, 0.28);
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+    .tease-popover {
+        padding: 4px;
+        gap: 4px;
+        border-radius: 14px;
+    }
+    .tease-opt-btn {
+        padding: 5px 2px;
+        gap: 2px;
+    }
+    .tease-opt-btn i {
+        font-size: 12px;
+    }
+    .tease-opt-btn span {
+        font-size: 8.8px;
+    }
+}
+/* ==================== استایل‌های پچ ۲۵.۷: منوی ۶تایی دلبری مهدی + دکمه توقف دورت بگردم ==================== */
+.emote-btn.highlight-romance.open-state {
+    background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%);
+    color: #ffffff;
+    box-shadow: 0 6px 16px rgba(217, 119, 6, 0.36);
+}
+.emote-btn.highlight-romance.open-state .emote-ic,
+.emote-btn.highlight-romance.open-state small {
+    color: #ffffff;
+}
+
+.romance-popover {
+    display: none;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+    padding: 6px;
+    border-radius: 18px;
+    background: rgba(15, 23, 42, 0.90);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(251, 191, 36, 0.38);
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.44);
+    animation: bubblePop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.romance-popover.active {
+    display: grid;
+}
+
+.romance-opt-btn {
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+    border-radius: 13px;
+    padding: 7px 3px;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.romance-opt-btn i {
+    font-size: 13.5px;
+    color: #fbcfe8;
+}
+
+.romance-opt-btn.gold i {
+    color: #fde68a;
+}
+
+.romance-opt-btn span {
+    font-size: 9.2px;
+    font-weight: 800;
+    line-height: 1.25;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.romance-opt-btn:active {
+    transform: scale(0.93);
+    background: rgba(245, 158, 11, 0.28);
+}
+
+.orbit-stop-banner {
+    position: fixed;
+    top: 76px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 42;
+    display: none;
+    animation: bubblePop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.orbit-stop-banner.active {
+    display: flex;
+}
+
+.orbit-stop-btn {
+    border: 1.5px solid rgba(254, 240, 138, 0.65);
+    background: linear-gradient(135deg, #e11d48 0%, #f43f5e 100%);
+    color: #ffffff;
+    border-radius: 999px;
+    padding: 10px 20px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    box-shadow: 0 10px 26px rgba(225, 29, 72, 0.42);
+    transition: transform 0.14s ease;
+}
+
+.orbit-stop-btn:active {
+    transform: scale(0.94);
+}
+
+@media (max-width: 620px) {
+    .romance-popover {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+    .romance-popover {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        padding: 4px;
+        gap: 4px;
+        border-radius: 14px;
+    }
+    .romance-opt-btn {
+        padding: 5px 2px;
+        gap: 2px;
+    }
+    .romance-opt-btn i {
+        font-size: 12px;
+    }
+    .romance-opt-btn span {
+        font-size: 8.5px;
+    }
+    .orbit-stop-banner {
+        top: 56px;
+    }
+    .orbit-stop-btn {
+        padding: 7px 15px;
+        font-size: 11.5px;
+    }
+}

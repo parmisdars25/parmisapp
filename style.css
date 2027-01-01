@@ -304,12 +304,14 @@ body {
 
 .bento-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
     width: 100%;
 }
 
 .square-card {
+    min-width: 0;
+    width: 100%;
     aspect-ratio: 1 / 1;
     background: var(--bg-surface);
     border: 1px solid var(--border-subtle);
@@ -341,6 +343,8 @@ body {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
     width: 100%;
 }
 
@@ -348,6 +352,7 @@ body {
     position: relative;
     width: 48px;
     height: 48px;
+    flex-shrink: 0;
 }
 
 .card-avatar {
@@ -394,6 +399,7 @@ body {
 .card-icon-box {
     width: 48px;
     height: 48px;
+    flex-shrink: 0;
     border-radius: 16px;
     display: flex;
     align-items: center;
@@ -428,6 +434,7 @@ body {
 .card-bottom-info {
     text-align: right;
     width: 100%;
+    min-width: 0;
 }
 
 .card-title {
@@ -435,6 +442,8 @@ body {
     font-size: 15px;
     font-weight: 700;
     color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .card-subtitle {
@@ -1704,6 +1713,11 @@ body.keyboard-open .chat-input-bar {
     background: var(--bg-subtle);
     color: var(--text-secondary);
     border: 1px solid var(--border-subtle);
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex-shrink: 1;
 }
 
 /* ==================== استایل پنل‌های اسلایدی از پایین (Bottom Sheets) ==================== */

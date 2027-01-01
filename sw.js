@@ -1,5 +1,5 @@
 // ==================== Service Worker — ParmisApp (نسخه ۲۵.۰ — دنیای مجازی سه‌بعدی + موزه سفید خاطرات) ====================
-const CACHE_NAME = 'parmisapp-static-v25-5';
+const CACHE_NAME = 'parmisapp-static-v25-10';
 const CORE_ASSETS = [
     './',
     './index.html',
